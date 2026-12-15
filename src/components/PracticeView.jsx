@@ -7,9 +7,17 @@ import {
   KeyRound,
   Lightbulb,
   PenLine,
+  Repeat,
   Volume2,
+  X,
 } from 'lucide-react';
 import SpeechRecorderPanel from './SpeechRecorderPanel';
+import {
+  REVIEW_CAP,
+  SAIL_CAUSES,
+  SAIL_CAUSE_MAP,
+  getDueReviewIds,
+} from '../utils/storage';
 import { speakEnglish } from '../utils/tts';
 
 const TENSE_LABEL = {
@@ -22,38 +30,116 @@ export default function PracticeView({
   feed,
   settings,
   customKeywords,
+  reviewQueue = {},
+  weaknessCauses = {},
+  practiceFilter = { reviewMode: false, causeFilter: 'all', focusQuestionId: null },
+  onChangePracticeFilter,
+  onToggleReviewItem,
+  onSetWeaknessCause,
   onSaveCustomKeyword,
   onSaveResult,
   onToast,
 }) {
-  const questions = feed?.questions || [];
+  const questions = useMemo(() => feed?.questions || [], [feed]);
+  const questionMap = useMemo(() => {
+    const map = {};
+    questions.forEach((q) => {
+      map[q.id] = q;
+    });
+    return map;
+  }, [questions]);
+
   const categories = useMemo(() => {
     const base = Array.from(new Set(questions.map((q) => q.category)));
     return ['전체', ...base];
   }, [questions]);
 
   const [category, setCategory] = useState('전체');
-  const [index, setIndex] = useState(0);
+  const reviewMode = Boolean(practiceFilter?.reviewMode);
+  const causeFilter = practiceFilter?.causeFilter || 'all';
+  const activeFilterKey = `${reviewMode ? 'rev' : category}:${causeFilter}`;
+  const [navState, setNavState] = useState({ key: activeFilterKey, index: 0 });
   const [hintMode, setHintMode] = useState('keywords'); // 'keywords' | 'skeleton' | 'mykeys' | 'sample'
   const [hidePrompt, setHidePrompt] = useState(false);
   const [speed, setSpeed] = useState(settings?.ttsRate || 0.95);
 
+  const index = navState.key === activeFilterKey ? navState.index : 0;
+  const setIndex = (updater) => {
+    setNavState((prev) => {
+      const base = prev.key === activeFilterKey ? prev.index : 0;
+      const nextIdx = typeof updater === 'function' ? updater(base) : updater;
+      return { key: activeFilterKey, index: nextIdx };
+    });
+  };
+
+  const dueIds = useMemo(
+    () => getDueReviewIds(reviewQueue).slice(0, REVIEW_CAP),
+    [reviewQueue]
+  );
+
+  const causeCounts = useMemo(() => {
+    const counts = {};
+    SAIL_CAUSES.forEach((c) => {
+      counts[c.key] = 0;
+    });
+    questions.forEach((q) => {
+      const k = weaknessCauses?.[q.id];
+      if (k && Object.prototype.hasOwnProperty.call(counts, k)) {
+        counts[k] += 1;
+      }
+    });
+    return counts;
+  }, [questions, weaknessCauses]);
+
+  const totalTagged = useMemo(
+    () => Object.values(causeCounts).reduce((a, b) => a + b, 0),
+    [causeCounts]
+  );
+
   const filtered = useMemo(() => {
-    if (category === '전체') return questions;
-    return questions.filter((q) => q.category === category);
-  }, [questions, category]);
+    if (reviewMode) {
+      return dueIds.map((id) => questionMap[id]).filter(Boolean);
+    }
+    return questions.filter((q) => {
+      const catOk = category === '전체' || q.category === category;
+      const causeOk = causeFilter === 'all' || weaknessCauses?.[q.id] === causeFilter;
+      return catOk && causeOk;
+    });
+  }, [reviewMode, dueIds, questionMap, questions, category, causeFilter, weaknessCauses]);
 
   const safeIndex = filtered.length ? Math.min(index, filtered.length - 1) : 0;
   const current = filtered[safeIndex];
 
   const handleCategoryChange = (cat) => {
     setCategory(cat);
-    setIndex(0);
+    setNavState({ key: `${cat}:${causeFilter}`, index: 0 });
+  };
+
+  const handleCauseFilterChange = (nextCause) => {
+    setNavState({ key: `${category}:${nextCause}`, index: 0 });
+    onChangePracticeFilter?.({
+      ...practiceFilter,
+      reviewMode: false,
+      causeFilter: nextCause,
+    });
+  };
+
+  const exitReviewMode = () => {
+    setNavState({ key: `${category}:all`, index: 0 });
+    onChangePracticeFilter?.({
+      reviewMode: false,
+      causeFilter: 'all',
+      focusQuestionId: null,
+    });
   };
 
   const myKwText = current ? customKeywords[current.id] || '' : '';
+  const isQueuedForReview = current ? Boolean(reviewQueue?.[current.id]) : false;
+  const currentCause = current && weaknessCauses?.[current.id]
+    ? SAIL_CAUSE_MAP[weaknessCauses[current.id]]
+    : null;
 
-  if (!current) {
+  if (!questions.length) {
     return (
       <div className="card">
         <p>연습할 문제를 불러오는 중입니다...</p>
@@ -70,210 +156,312 @@ export default function PracticeView({
         </p>
       </div>
 
-      {/* Category Filter */}
-      <div className="segment-row">
-        {categories.map((cat) => (
-          <button
-            key={cat}
-            className={`segment-btn ${category === cat ? 'active' : ''}`}
-            onClick={() => handleCategoryChange(cat)}
-          >
-            {cat}
-          </button>
-        ))}
-      </div>
-
-      {/* Question Navigator */}
-      <div className="card card-compact">
-        <div className="row-between">
-          <button
-            type="button"
-            className="icon-chip-btn"
-            aria-label="이전 문제"
-            disabled={safeIndex <= 0}
-            onClick={() => setIndex((i) => Math.max(0, i - 1))}
-          >
-            <ChevronLeft size={18} />
-          </button>
-
-          <div style={{ textAlign: 'center', flex: 1, minWidth: 0 }}>
-            <div className="row" style={{ justifyContent: 'center', gap: 6 }}>
-              <span className="tag tag-navy">{current.topic}</span>
-              <span className="tag tag-accent">{current.difficulty}</span>
-              {current.isAiGenerated && <span className="tag tag-success">AI 생성</span>}
-            </div>
-            <div className="mono-num" style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
-              문제 {safeIndex + 1} / {filtered.length}
-            </div>
-          </div>
-
-          <button
-            type="button"
-            className="icon-chip-btn"
-            aria-label="다음 문제"
-            disabled={safeIndex >= filtered.length - 1}
-            onClick={() => setIndex((i) => Math.min(filtered.length - 1, i + 1))}
-          >
-            <ChevronRight size={18} />
-          </button>
-        </div>
-      </div>
-
-      {/* Prompt Card with TTS */}
-      <section className="prompt-box">
-        <div className="row-between" style={{ marginBottom: 10 }}>
-          <div className="row">
-            <button
-              id="btn-play-prompt"
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => speakEnglish(current.prompt, { rate: speed })}
-            >
-              <Volume2 size={15} />
-              질문 듣기
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm mono-num"
-              onClick={() => setSpeed((s) => (s === 0.85 ? 0.95 : s === 0.95 ? 1.1 : 0.85))}
-              title="재생 속도 변경"
-            >
-              {speed}x
-            </button>
+      {/* 24h Review Mode Header Bar OR Category & Cause Filters */}
+      {reviewMode ? (
+        <div className="review-bar">
+          <div className="row" style={{ gap: 6 }}>
+            <Repeat size={15} color="#D96831" />
+            <span>
+              <strong>24시간 복습 모드</strong> · 남은 {filtered.length}문항
+            </span>
           </div>
           <button
             type="button"
             className="btn btn-outline btn-sm"
-            onClick={() => setHidePrompt((v) => !v)}
+            onClick={exitReviewMode}
           >
-            {hidePrompt ? <Eye size={14} /> : <EyeOff size={14} />}
-            {hidePrompt ? '지문 보기' : '리스닝 모드'}
+            <X size={13} />
+            복습 나가기
           </button>
         </div>
-
-        {hidePrompt ? (
-          <div className="alert-box alert-info" style={{ textAlign: 'center', padding: '18px 12px' }}>
-            실전 리스닝 모드입니다. 상단 <strong>질문 듣기</strong> 버튼을 눌러 귀로만 듣고 답해 보세요!
-          </div>
-        ) : (
-          <>
-            <p className="prompt-en">{current.prompt}</p>
-            <div className="prompt-ko">
-              <strong>의도:</strong> {current.koreanIntent}
-              <div style={{ marginTop: 5 }}>
-                <span className="tag tag-warning">{TENSE_LABEL[current.targetTense] || '시제 주의'}</span>
-              </div>
-            </div>
-          </>
-        )}
-      </section>
-
-      {/* Non-Memorization Hint Card */}
-      <section className="card">
-        <div className="segment-row" style={{ marginBottom: 12 }}>
-          <button
-            id="hint-tab-keywords"
-            className={`segment-btn ${hintMode === 'keywords' ? 'active' : ''}`}
-            onClick={() => setHintMode('keywords')}
-          >
-            <KeyRound size={13} style={{ verticalAlign: -2, marginRight: 4 }} />
-            키워드 3개
-          </button>
-          <button
-            id="hint-tab-skeleton"
-            className={`segment-btn ${hintMode === 'skeleton' ? 'active' : ''}`}
-            onClick={() => setHintMode('skeleton')}
-          >
-            4단 뼈대
-          </button>
-          <button
-            id="hint-tab-mykeys"
-            className={`segment-btn ${hintMode === 'mykeys' ? 'active' : ''}`}
-            onClick={() => setHintMode('mykeys')}
-          >
-            <PenLine size={13} style={{ verticalAlign: -2, marginRight: 4 }} />
-            내 경험 키워드
-          </button>
-          <button
-            id="hint-tab-sample"
-            className={`segment-btn ${hintMode === 'sample' ? 'active' : ''}`}
-            onClick={() => setHintMode('sample')}
-          >
-            <Lightbulb size={13} style={{ verticalAlign: -2, marginRight: 4 }} />
-            AL 예시
-          </button>
-        </div>
-
-        {hintMode === 'keywords' && (
-          <div>
-            <p style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
-              문장을 외우지 말고 아래 <strong>핵심 키워드 3개</strong>만 눈으로 찍고 내 말로 연결해 보세요.
-            </p>
-            <div className="keyword-grid">
-              {(current.keywords || []).map((kw) => (
-                <span key={kw} className="keyword-chip">
-                  {kw}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {hintMode === 'skeleton' && (
-          <div className="stack-sm">
-            {(current.skeleton || []).map((line, idx) => (
-              <div key={idx} className="step-card" style={{ padding: '10px 12px' }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--bg-navy)' }}>{line}</div>
-              </div>
+      ) : (
+        <>
+          {/* Category Filter */}
+          <div className="segment-row">
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                className={`segment-btn ${category === cat ? 'active' : ''}`}
+                onClick={() => handleCategoryChange(cat)}
+              >
+                {cat}
+              </button>
             ))}
           </div>
-        )}
 
-        {hintMode === 'mykeys' && (
-          <div className="field-group">
-            <label htmlFor="my-keywords-input" className="field-label">
-              내 실제 경험 키워드 3개만 메모 (자동 저장 · 통암기 X)
-            </label>
-            <textarea
-              id="my-keywords-input"
-              className="transcript-area"
-              style={{ minHeight: 84, fontFamily: 'var(--font-sans)' }}
-              placeholder="예: 1) 분당 탄천 산책로  2) 작년 겨울 보일러 고장  3) 관리소 전화해서 해결"
-              value={myKwText}
-              onChange={(e) => onSaveCustomKeyword(current.id, e.target.value)}
-            />
-          </div>
-        )}
+          {/* Weakness Cause Filter (when any cause tags exist or active filter) */}
+          {(totalTagged > 0 || causeFilter !== 'all') && (
+            <div className="segment-row">
+              <button
+                type="button"
+                className={`segment-btn ${causeFilter === 'all' ? 'active' : ''}`}
+                onClick={() => handleCauseFilterChange('all')}
+              >
+                약점 전체
+              </button>
+              {SAIL_CAUSES.filter((c) => causeCounts[c.key] > 0 || causeFilter === c.key).map((c) => (
+                <button
+                  key={c.key}
+                  type="button"
+                  className={`segment-btn ${causeFilter === c.key ? 'active' : ''}`}
+                  onClick={() => handleCauseFilterChange(c.key)}
+                >
+                  {c.label} ({causeCounts[c.key] || 0})
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      )}
 
-        {hintMode === 'sample' && (
-          <div className="stack-sm">
-            <div className="row-between">
-              <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
-                그대로 외우지 말고 연결어와 시제 흐름만 참고하세요.
-              </span>
+      {/* Empty state for Review Mode or Cause Filter */}
+      {!current ? (
+        <section className="card" style={{ textAlign: 'center', padding: '26px 18px' }}>
+          {reviewMode ? (
+            <>
+              <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--bg-navy)' }}>
+                🎉 오늘의 24시간 복습을 모두 마쳤어요!
+              </div>
+              <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 6 }}>
+                AL을 달성한 문항은 큐에서 졸업했고, 24시간 뒤 복습할 문항만 남아 있습니다.
+              </p>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                style={{ marginTop: 14 }}
+                onClick={exitReviewMode}
+              >
+                일반 연습으로 돌아가기
+              </button>
+            </>
+          ) : (
+            <>
+              <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--bg-navy)' }}>
+                선택한 조건에 맞는 문항이 없습니다.
+              </div>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
-                onClick={() => speakEnglish(current.sampleAL, { rate: speed })}
+                style={{ marginTop: 12 }}
+                onClick={() => {
+                  setCategory('전체');
+                  handleCauseFilterChange('all');
+                }}
               >
-                <Volume2 size={14} />
-                예시 듣기
+                필터 초기화
+              </button>
+            </>
+          )}
+        </section>
+      ) : (
+        <>
+          {/* Question Navigator */}
+          <div className="card card-compact">
+            <div className="row-between">
+              <button
+                type="button"
+                className="icon-chip-btn"
+                aria-label="이전 문제"
+                disabled={safeIndex <= 0}
+                onClick={() => setIndex((i) => Math.max(0, i - 1))}
+              >
+                <ChevronLeft size={18} />
+              </button>
+
+              <div style={{ textAlign: 'center', flex: 1, minWidth: 0 }}>
+                <div className="row wrap" style={{ justifyContent: 'center', gap: 6 }}>
+                  <span className="tag tag-navy">{current.topic}</span>
+                  <span className="tag tag-accent">{current.difficulty}</span>
+                  {current.isAiGenerated && <span className="tag tag-success">AI 생성</span>}
+                  {currentCause && <span className="tag tag-warning">{currentCause.label}</span>}
+                </div>
+                <div className="mono-num" style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+                  문제 {safeIndex + 1} / {filtered.length}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="icon-chip-btn"
+                aria-label="다음 문제"
+                disabled={safeIndex >= filtered.length - 1}
+                onClick={() => setIndex((i) => Math.min(filtered.length - 1, i + 1))}
+              >
+                <ChevronRight size={18} />
               </button>
             </div>
-            <div className="step-card-example" style={{ marginTop: 0, lineHeight: 1.65 }}>
-              {current.sampleAL}
-            </div>
           </div>
-        )}
-      </section>
 
-      {/* Live Recorder & STT Diagnostics */}
-      <SpeechRecorderPanel
-        question={current}
-        settings={settings}
-        onSaveResult={onSaveResult}
-        onToast={onToast}
-      />
+          {/* Prompt Card with TTS */}
+          <section className="prompt-box">
+            <div className="row-between wrap" style={{ marginBottom: 10 }}>
+              <div className="row">
+                <button
+                  id="btn-play-prompt"
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => speakEnglish(current.prompt, { rate: speed })}
+                >
+                  <Volume2 size={15} />
+                  질문 듣기
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm mono-num"
+                  onClick={() => setSpeed((s) => (s === 0.85 ? 0.95 : s === 0.95 ? 1.1 : 0.85))}
+                  title="재생 속도 변경"
+                >
+                  {speed}x
+                </button>
+              </div>
+              <div className="row" style={{ gap: 6 }}>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${isQueuedForReview ? 'btn-accent' : 'btn-outline'}`}
+                  onClick={() => onToggleReviewItem?.(current.id, current.topic)}
+                  title="24시간 복습 큐 예약 토글"
+                >
+                  <Repeat size={13} />
+                  {isQueuedForReview ? '복습 예정' : '복습 예약'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setHidePrompt((v) => !v)}
+                >
+                  {hidePrompt ? <Eye size={14} /> : <EyeOff size={14} />}
+                  {hidePrompt ? '지문 보기' : '리스닝 모드'}
+                </button>
+              </div>
+            </div>
+
+            {hidePrompt ? (
+              <div className="alert-box alert-info" style={{ textAlign: 'center', padding: '18px 12px' }}>
+                실전 리스닝 모드입니다. 상단 <strong>질문 듣기</strong> 버튼을 눌러 귀로만 듣고 답해 보세요!
+              </div>
+            ) : (
+              <>
+                <p className="prompt-en">{current.prompt}</p>
+                <div className="prompt-ko">
+                  <strong>의도:</strong> {current.koreanIntent}
+                  <div style={{ marginTop: 5 }}>
+                    <span className="tag tag-warning">{TENSE_LABEL[current.targetTense] || '시제 주의'}</span>
+                  </div>
+                </div>
+              </>
+            )}
+          </section>
+
+          {/* Non-Memorization Hint Card */}
+          <section className="card">
+            <div className="segment-row" style={{ marginBottom: 12 }}>
+              <button
+                id="hint-tab-keywords"
+                className={`segment-btn ${hintMode === 'keywords' ? 'active' : ''}`}
+                onClick={() => setHintMode('keywords')}
+              >
+                <KeyRound size={13} style={{ verticalAlign: -2, marginRight: 4 }} />
+                키워드 3개
+              </button>
+              <button
+                id="hint-tab-skeleton"
+                className={`segment-btn ${hintMode === 'skeleton' ? 'active' : ''}`}
+                onClick={() => setHintMode('skeleton')}
+              >
+                4단 뼈대
+              </button>
+              <button
+                id="hint-tab-mykeys"
+                className={`segment-btn ${hintMode === 'mykeys' ? 'active' : ''}`}
+                onClick={() => setHintMode('mykeys')}
+              >
+                <PenLine size={13} style={{ verticalAlign: -2, marginRight: 4 }} />
+                내 경험 키워드
+              </button>
+              <button
+                id="hint-tab-sample"
+                className={`segment-btn ${hintMode === 'sample' ? 'active' : ''}`}
+                onClick={() => setHintMode('sample')}
+              >
+                <Lightbulb size={13} style={{ verticalAlign: -2, marginRight: 4 }} />
+                AL 예시
+              </button>
+            </div>
+
+            {hintMode === 'keywords' && (
+              <div>
+                <p style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                  문장을 외우지 말고 아래 <strong>핵심 키워드 3개</strong>만 눈으로 찍고 내 말로 연결해 보세요.
+                </p>
+                <div className="keyword-grid">
+                  {(current.keywords || []).map((kw) => (
+                    <span key={kw} className="keyword-chip">
+                      {kw}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {hintMode === 'skeleton' && (
+              <div className="stack-sm">
+                {(current.skeleton || []).map((line, idx) => (
+                  <div key={idx} className="step-card" style={{ padding: '10px 12px' }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--bg-navy)' }}>{line}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {hintMode === 'mykeys' && (
+              <div className="field-group">
+                <label htmlFor="my-keywords-input" className="field-label">
+                  내 실제 경험 키워드 3개만 메모 (자동 저장 · 통암기 X)
+                </label>
+                <textarea
+                  id="my-keywords-input"
+                  className="transcript-area"
+                  style={{ minHeight: 84, fontFamily: 'var(--font-sans)' }}
+                  placeholder="예: 1) 분당 탄천 산책로  2) 작년 겨울 보일러 고장  3) 관리소 전화해서 해결"
+                  value={myKwText}
+                  onChange={(e) => onSaveCustomKeyword(current.id, e.target.value)}
+                />
+              </div>
+            )}
+
+            {hintMode === 'sample' && (
+              <div className="stack-sm">
+                <div className="row-between">
+                  <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                    그대로 외우지 말고 연결어와 시제 흐름만 참고하세요.
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => speakEnglish(current.sampleAL, { rate: speed })}
+                  >
+                    <Volume2 size={14} />
+                    예시 듣기
+                  </button>
+                </div>
+                <div className="step-card-example" style={{ marginTop: 0, lineHeight: 1.65 }}>
+                  {current.sampleAL}
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* Live Recorder & STT Diagnostics */}
+          <SpeechRecorderPanel
+            question={current}
+            settings={settings}
+            selectedCause={weaknessCauses?.[current.id] || ''}
+            onSelectCause={(causeKey) => onSetWeaknessCause?.(current.id, causeKey)}
+            onSaveResult={onSaveResult}
+            onToast={onToast}
+          />
+        </>
+      )}
     </div>
   );
 }

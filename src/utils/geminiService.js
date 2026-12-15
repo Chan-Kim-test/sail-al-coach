@@ -1,6 +1,7 @@
 /**
  * Remote OTA Feed Sync & Google Gemini API Integration for SAIL AL Coach.
  */
+import { normalizeGeminiModel } from './storage';
 
 export async function fetchLocalFeed() {
   const res = await fetch('./content/feed.json', { cache: 'no-cache' });
@@ -44,12 +45,13 @@ function extractJsonBlock(text) {
   return JSON.parse(raw.slice(start, end + 1));
 }
 
-async function callGemini({ apiKey, model = 'gemini-2.5-flash', prompt }) {
+async function callGemini({ apiKey, model = 'gemini-3.5-flash-lite', prompt }) {
   if (!apiKey || !apiKey.trim()) {
     throw new Error('Gemini API 키를 먼저 설정 탭에 입력해 주세요.');
   }
+  const activeModel = normalizeGeminiModel(model);
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    model
+    activeModel
   )}:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
 
   const res = await fetch(endpoint, {
@@ -70,7 +72,15 @@ async function callGemini({ apiKey, model = 'gemini-2.5-flash', prompt }) {
   }
 
   const json = await res.json();
-  const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+  const parts = json?.candidates?.[0]?.content?.parts || [];
+  const text =
+    parts
+      .filter((p) => !p.thought && typeof p.text === 'string')
+      .map((p) => p.text)
+      .join('\n')
+      .trim() ||
+    parts.find((p) => typeof p.text === 'string')?.text ||
+    '';
   if (!text) throw new Error('Gemini 응답이 비어 있습니다.');
   return extractJsonBlock(text);
 }

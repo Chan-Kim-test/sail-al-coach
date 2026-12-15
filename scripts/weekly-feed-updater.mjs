@@ -9,7 +9,18 @@ import path from 'node:path';
 
 const FEED_PATH = path.resolve(process.cwd(), 'public/content/feed.json');
 const API_KEY = process.env.GEMINI_API_KEY;
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+
+function extractJsonBlock(text) {
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const raw = fenced ? fenced[1].trim() : text.trim();
+  const start = raw.indexOf('{');
+  const end = raw.lastIndexOf('}');
+  if (start === -1 || end === -1) {
+    throw new Error('Gemini response did not contain a valid JSON object.');
+  }
+  return JSON.parse(raw.slice(start, end + 1));
+}
 
 if (!API_KEY) {
   console.error('Missing GEMINI_API_KEY environment variable.');
@@ -58,8 +69,16 @@ if (!res.ok) {
 }
 
 const json = await res.json();
-const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-const parsed = JSON.parse(text);
+const parts = json?.candidates?.[0]?.content?.parts || [];
+const text =
+  parts
+    .filter((p) => !p.thought && typeof p.text === 'string')
+    .map((p) => p.text)
+    .join('\n')
+    .trim() ||
+  parts.find((p) => typeof p.text === 'string')?.text ||
+  '{}';
+const parsed = extractJsonBlock(text);
 
 if (!Array.isArray(parsed.questions) || parsed.questions.length === 0) {
   throw new Error('No questions returned from Gemini.');

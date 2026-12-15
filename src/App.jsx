@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   ClipboardCheck,
@@ -14,26 +14,39 @@ import MockExamView from './components/MockExamView';
 import UpdateAiView from './components/UpdateAiView';
 import {
   appendHistory,
+  applyBackupData,
+  buildBackupPayload,
   calcDaysLeft,
+  downloadJsonFile,
+  getTodayKey,
+  hasAnyUserRecords,
   loadAiQuestions,
   loadCachedFeed,
   loadCustomKeywords,
   loadHistory,
   loadProfile,
+  loadReviewQueue,
   loadRoutineState,
   loadSettings,
+  loadWeaknessCauses,
   saveAiQuestions,
   saveCachedFeed,
   saveCustomKeywords,
   saveProfile,
+  saveReviewQueue,
   saveRoutineState,
   saveSettings,
+  saveWeaknessCauses,
 } from './utils/storage';
 import {
   fetchLocalFeed,
   fetchRemoteFeed,
   mergeFeedWithAiQuestions,
 } from './utils/geminiService';
+import {
+  downloadBackupFromGist,
+  uploadBackupToGist,
+} from './utils/cloudSync';
 
 const NAV_ITEMS = [
   { id: 'home', label: '홈', Icon: Home },
@@ -51,21 +64,60 @@ export default function App() {
   const [customKeywords, setCustomKeywords] = useState(() => loadCustomKeywords());
   const [settings, setSettings] = useState(() => loadSettings());
   const [aiQuestions, setAiQuestions] = useState(() => loadAiQuestions());
+  const [reviewQueue, setReviewQueue] = useState(() => loadReviewQueue());
+  const [weaknessCauses, setWeaknessCauses] = useState(() => loadWeaknessCauses());
   const [baseFeed, setBaseFeed] = useState(() => loadCachedFeed());
   const [isSyncing, setIsSyncing] = useState(false);
   const [toast, setToast] = useState('');
 
-  const showToast = (msg) => {
+  const [practiceFilter, setPracticeFilter] = useState({
+    reviewMode: false,
+    causeFilter: 'all',
+    focusQuestionId: null,
+  });
+
+  const [cloudStatus, setCloudStatus] = useState('idle'); // 'idle' | 'syncing' | 'synced' | 'error'
+  const [cloudError, setCloudError] = useState('');
+  const [cloudNotice, setCloudNotice] = useState(null);
+  const [recordMutationTick, setRecordMutationTick] = useState(0);
+
+  const cloudTimerRef = useRef(null);
+  const latestStateRef = useRef(null);
+
+  useEffect(() => {
+    latestStateRef.current = {
+      profile,
+      routine,
+      history,
+      customKeywords,
+      aiQuestions,
+      reviewQueue,
+      weaknessCauses,
+      settings,
+    };
+  });
+
+  const showToast = useCallback((msg) => {
     setToast(msg);
-  };
+  }, []);
 
   useEffect(() => {
     if (!toast) return undefined;
-    const t = setTimeout(() => setToast(''), 3200);
+    const t = setTimeout(() => setToast(''), 3400);
     return () => clearTimeout(t);
   }, [toast]);
 
-  // Initial load of local bundled feed + optional remote OTA auto-sync
+  const markLocalRecordMutated = useCallback(() => {
+    const now = Date.now();
+    setSettings((prev) => {
+      const next = { ...prev, localDataUpdatedAt: now };
+      saveSettings(next);
+      return next;
+    });
+    setRecordMutationTick((t) => t + 1);
+  }, []);
+
+  // Initial load of local bundled feed + optional remote OTA auto-sync + gentle cloud freshness check
   useEffect(() => {
     let mounted = true;
     (async () => {
@@ -101,12 +153,96 @@ export default function App() {
           // Silently keep local/cached feed when offline
         }
       }
+
+      if (settings.githubToken && settings.githubToken.trim()) {
+        try {
+          const remoteBackup = await downloadBackupFromGist({
+            token: settings.githubToken,
+            gistId: settings.githubGistId,
+          });
+          if (!mounted) return;
+          if (remoteBackup.gistId && remoteBackup.gistId !== settings.githubGistId) {
+            setSettings((prev) => {
+              const next = { ...prev, githubGistId: remoteBackup.gistId };
+              saveSettings(next);
+              return next;
+            });
+          }
+          const cloudUpdatedMs =
+            remoteBackup.validated?.meta?.updatedAt ||
+            Date.parse(remoteBackup.updatedAt || '') ||
+            0;
+          const localUpdatedMs = Number(settings.localDataUpdatedAt) || 0;
+          const counts = remoteBackup.validated?.meta?.counts || {};
+          const cloudHasData = Object.values(counts).some((n) => Number(n) > 0);
+          if (cloudHasData && cloudUpdatedMs > localUpdatedMs + 5000) {
+            setCloudNotice({
+              updatedAt: remoteBackup.updatedAt || remoteBackup.validated?.meta?.exportedAt || '',
+              counts,
+              gistId: remoteBackup.gistId,
+            });
+          }
+        } catch {
+          // Ignore silent launch check errors (e.g. offline or no gist yet)
+        }
+      }
     })();
     return () => {
       mounted = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Debounced GitHub Secret Gist auto-backup on record changes
+  useEffect(() => {
+    if (recordMutationTick <= 0) return undefined;
+    if (!settings.githubToken || !settings.githubToken.trim() || !settings.cloudAutoBackup) {
+      return undefined;
+    }
+
+    if (cloudTimerRef.current) {
+      clearTimeout(cloudTimerRef.current);
+    }
+
+    cloudTimerRef.current = setTimeout(async () => {
+      const snap = latestStateRef.current;
+      if (!snap?.settings?.githubToken?.trim() || !snap?.settings?.cloudAutoBackup) return;
+      setCloudStatus('syncing');
+      setCloudError('');
+      try {
+        const payload = buildBackupPayload(snap);
+        const res = await uploadBackupToGist({
+          token: snap.settings.githubToken,
+          gistId: snap.settings.githubGistId,
+          payload,
+        });
+        const stamp = new Date().toLocaleTimeString('ko-KR', {
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+        setSettings((prev) => {
+          const next = {
+            ...prev,
+            githubGistId: res.gistId || prev.githubGistId,
+            lastCloudBackupAt: stamp,
+          };
+          saveSettings(next);
+          return next;
+        });
+        setCloudStatus('synced');
+        setCloudNotice(null);
+      } catch (err) {
+        setCloudStatus('error');
+        setCloudError(err.message || '자동 클라우드 백업에 실패했습니다.');
+      }
+    }, 3500);
+
+    return () => {
+      if (cloudTimerRef.current) {
+        clearTimeout(cloudTimerRef.current);
+      }
+    };
+  }, [recordMutationTick, settings.githubToken, settings.cloudAutoBackup]);
 
   const feed = useMemo(
     () => mergeFeedWithAiQuestions(baseFeed, aiQuestions),
@@ -123,6 +259,7 @@ export default function App() {
       saveRoutineState(next);
       return next;
     });
+    markLocalRecordMutated();
   };
 
   const handleUpdateProfile = (patch) => {
@@ -131,6 +268,7 @@ export default function App() {
       saveProfile(next);
       return next;
     });
+    markLocalRecordMutated();
   };
 
   const handleUpdateSettings = (patch) => {
@@ -147,11 +285,75 @@ export default function App() {
       saveCustomKeywords(next);
       return next;
     });
+    markLocalRecordMutated();
   };
 
   const handleSaveResult = (entry) => {
-    const next = appendHistory(entry);
-    setHistory(next);
+    const nextHistory = appendHistory(entry);
+    setHistory(nextHistory);
+
+    if (entry?.questionId) {
+      setReviewQueue((prev) => {
+        const nextQ = { ...prev };
+        if (entry.estimatedGrade === 'AL') {
+          if (nextQ[entry.questionId]) {
+            delete nextQ[entry.questionId];
+            saveReviewQueue(nextQ);
+            showToast('AL 달성! 24시간 복습 큐에서 졸업했습니다.');
+            return nextQ;
+          }
+          return prev;
+        }
+        nextQ[entry.questionId] = {
+          addedAt: Date.now(),
+          lastGrade: entry.estimatedGrade || '',
+          reason: 'auto',
+          attempts: (prev[entry.questionId]?.attempts || 0) + 1,
+        };
+        saveReviewQueue(nextQ);
+        return nextQ;
+      });
+    }
+
+    markLocalRecordMutated();
+  };
+
+  const handleToggleReviewItem = (questionId, topic) => {
+    if (!questionId) return;
+    setReviewQueue((prev) => {
+      const nextQ = { ...prev };
+      if (nextQ[questionId]) {
+        delete nextQ[questionId];
+        saveReviewQueue(nextQ);
+        showToast(`"${topic || '문항'}"을(를) 24시간 복습 큐에서 제외했습니다.`);
+      } else {
+        nextQ[questionId] = {
+          addedAt: Date.now(),
+          lastGrade: '',
+          reason: 'manual',
+          attempts: 0,
+        };
+        saveReviewQueue(nextQ);
+        showToast(`"${topic || '문항'}"을(를) 24시간 복습 큐에 추가했습니다.`);
+      }
+      return nextQ;
+    });
+    markLocalRecordMutated();
+  };
+
+  const handleSetWeaknessCause = (questionId, causeKey) => {
+    if (!questionId) return;
+    setWeaknessCauses((prev) => {
+      const next = { ...prev };
+      if (!causeKey || next[questionId] === causeKey) {
+        delete next[questionId];
+      } else {
+        next[questionId] = causeKey;
+      }
+      saveWeaknessCauses(next);
+      return next;
+    });
+    markLocalRecordMutated();
   };
 
   const handleAddAiQuestion = (q) => {
@@ -160,6 +362,7 @@ export default function App() {
       saveAiQuestions(next);
       return next;
     });
+    markLocalRecordMutated();
   };
 
   const handleDeleteAiQuestion = (id) => {
@@ -168,7 +371,135 @@ export default function App() {
       saveAiQuestions(next);
       return next;
     });
+    markLocalRecordMutated();
     showToast('AI 생성 문제를 삭제했습니다.');
+  };
+
+  const handleStartReviewMode = () => {
+    setPracticeFilter({
+      reviewMode: true,
+      causeFilter: 'all',
+      focusQuestionId: null,
+    });
+    setActiveTab('practice');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenCauseFilter = (causeKey) => {
+    setPracticeFilter({
+      reviewMode: false,
+      causeFilter: causeKey || 'all',
+      focusQuestionId: null,
+    });
+    setActiveTab('practice');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleCloudBackupNow = async () => {
+    const snap = latestStateRef.current;
+    if (!snap?.settings?.githubToken?.trim()) {
+      showToast('먼저 GitHub Gist 토큰을 입력해 주세요.');
+      return;
+    }
+    setCloudStatus('syncing');
+    setCloudError('');
+    try {
+      const payload = buildBackupPayload(snap);
+      const res = await uploadBackupToGist({
+        token: snap.settings.githubToken,
+        gistId: snap.settings.githubGistId,
+        payload,
+      });
+      const stamp = new Date().toLocaleTimeString('ko-KR', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      setSettings((prev) => {
+        const next = {
+          ...prev,
+          githubGistId: res.gistId || prev.githubGistId,
+          lastCloudBackupAt: stamp,
+          localDataUpdatedAt: payload.updatedAt,
+        };
+        saveSettings(next);
+        return next;
+      });
+      setCloudStatus('synced');
+      setCloudNotice(null);
+      showToast('GitHub 비공개 Gist에 백업을 완료했습니다!');
+    } catch (err) {
+      const msg = err.message || '클라우드 백업에 실패했습니다.';
+      setCloudStatus('error');
+      setCloudError(msg);
+      showToast(msg);
+    }
+  };
+
+  const handleCloudFetchForRestore = async () => {
+    const snap = latestStateRef.current;
+    if (!snap?.settings?.githubToken?.trim()) {
+      const msg = '먼저 GitHub Gist 토큰을 입력해 주세요.';
+      showToast(msg);
+      throw new Error(msg);
+    }
+    setCloudStatus('syncing');
+    setCloudError('');
+    try {
+      const res = await downloadBackupFromGist({
+        token: snap.settings.githubToken,
+        gistId: snap.settings.githubGistId,
+      });
+      if (res.gistId && res.gistId !== snap.settings.githubGistId) {
+        setSettings((prev) => {
+          const next = { ...prev, githubGistId: res.gistId };
+          saveSettings(next);
+          return next;
+        });
+      }
+      setCloudStatus('synced');
+      return res;
+    } catch (err) {
+      const msg = err.message || '클라우드 백업 불러오기에 실패했습니다.';
+      setCloudStatus('error');
+      setCloudError(msg);
+      showToast(msg);
+      throw err;
+    }
+  };
+
+  const handleApplyRestore = (cleanData, { createSafetyBackup = true } = {}) => {
+    if (cloudTimerRef.current) {
+      clearTimeout(cloudTimerRef.current);
+      cloudTimerRef.current = null;
+    }
+
+    const snap = latestStateRef.current;
+    let safetySaved = false;
+    if (createSafetyBackup && hasAnyUserRecords(snap)) {
+      const safetyPayload = buildBackupPayload(snap);
+      safetySaved = downloadJsonFile(
+        `sail-al-safety-backup-${getTodayKey()}.json`,
+        safetyPayload
+      );
+    }
+
+    const applied = applyBackupData(cleanData);
+    setProfile(applied.profile);
+    setRoutine(applied.routine);
+    setHistory(applied.history);
+    setCustomKeywords(applied.customKeywords);
+    setAiQuestions(applied.aiQuestions);
+    setReviewQueue(applied.reviewQueue);
+    setWeaknessCauses(applied.weaknessCauses);
+    setSettings(applied.settings);
+    setCloudNotice(null);
+    setCloudError('');
+
+    showToast(
+      safetySaved
+        ? '기존 기록 안전 백업 후 복원을 완료했습니다!'
+        : '백업 기록을 복원했습니다!'
+    );
   };
 
   const handleSyncNow = async () => {
@@ -238,8 +569,13 @@ export default function App() {
             routine={routine}
             history={history}
             feed={feed}
+            reviewQueue={reviewQueue}
+            weaknessCauses={weaknessCauses}
+            cloudNotice={cloudNotice}
             onToggleTask={handleToggleTask}
             onNavigate={setActiveTab}
+            onStartReviewMode={handleStartReviewMode}
+            onOpenCauseFilter={handleOpenCauseFilter}
             onSyncNow={handleSyncNow}
             isSyncing={isSyncing}
           />
@@ -258,6 +594,12 @@ export default function App() {
             feed={feed}
             settings={settings}
             customKeywords={customKeywords}
+            reviewQueue={reviewQueue}
+            weaknessCauses={weaknessCauses}
+            practiceFilter={practiceFilter}
+            onChangePracticeFilter={setPracticeFilter}
+            onToggleReviewItem={handleToggleReviewItem}
+            onSetWeaknessCause={handleSetWeaknessCause}
             onSaveCustomKeyword={handleSaveCustomKeyword}
             onSaveResult={handleSaveResult}
             onToast={showToast}
@@ -268,6 +610,8 @@ export default function App() {
           <MockExamView
             feed={feed}
             settings={settings}
+            weaknessCauses={weaknessCauses}
+            onSetWeaknessCause={handleSetWeaknessCause}
             onSaveResult={handleSaveResult}
             onToast={showToast}
           />
@@ -277,8 +621,16 @@ export default function App() {
           <UpdateAiView
             feed={feed}
             profile={profile}
+            routine={routine}
+            history={history}
+            customKeywords={customKeywords}
             settings={settings}
             aiQuestions={aiQuestions}
+            reviewQueue={reviewQueue}
+            weaknessCauses={weaknessCauses}
+            cloudStatus={cloudStatus}
+            cloudError={cloudError}
+            cloudNotice={cloudNotice}
             onUpdateProfile={handleUpdateProfile}
             onUpdateSettings={handleUpdateSettings}
             onSyncNow={handleSyncNow}
@@ -286,6 +638,9 @@ export default function App() {
             onAddAiQuestion={handleAddAiQuestion}
             onDeleteAiQuestion={handleDeleteAiQuestion}
             onJumpToPractice={() => setActiveTab('practice')}
+            onCloudBackupNow={handleCloudBackupNow}
+            onCloudFetchForRestore={handleCloudFetchForRestore}
+            onApplyRestore={handleApplyRestore}
             onToast={showToast}
           />
         )}

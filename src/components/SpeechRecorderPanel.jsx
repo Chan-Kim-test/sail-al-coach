@@ -10,6 +10,11 @@ import {
 } from 'lucide-react';
 import { analyzeSpeech } from '../utils/speechAnalyzer';
 import { evaluateWithGemini } from '../utils/geminiService';
+import {
+  SAIL_CAUSES,
+  SAIL_CAUSE_MAP,
+  suggestCauseFromAnalysis,
+} from '../utils/storage';
 import { speakEnglish } from '../utils/tts';
 
 function formatTime(sec) {
@@ -23,6 +28,8 @@ export default function SpeechRecorderPanel({
   settings,
   maxSeconds = 120,
   compact = false,
+  selectedCause = '',
+  onSelectCause,
   onSaveResult,
   onToast,
 }) {
@@ -570,6 +577,48 @@ export default function SpeechRecorderPanel({
               </div>
             ))}
           </div>
+
+          {onSelectCause && (() => {
+            const suggested = suggestCauseFromAnalysis(analysis);
+            const activeInfo = selectedCause ? SAIL_CAUSE_MAP[selectedCause] : null;
+            return (
+              <div className="cause-box">
+                <div className="row-between">
+                  <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--bg-navy)' }}>
+                    발화 약점 원인 태그 (원클릭 기록)
+                  </span>
+                  {selectedCause && (
+                    <span className="tag tag-accent">{activeInfo?.label}</span>
+                  )}
+                </div>
+                <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 3 }}>
+                  가장 아쉬웠던 1가지를 눌러 두면 홈에서 약점별 모아보기를 할 수 있어요.
+                </p>
+                <div className="cause-chips">
+                  {SAIL_CAUSES.map((c) => {
+                    const isActive = selectedCause === c.key;
+                    const isSuggested = !selectedCause && suggested === c.key;
+                    return (
+                      <button
+                        key={c.key}
+                        type="button"
+                        className={`cause-chip ${isActive ? 'active' : ''} ${isSuggested ? 'suggested' : ''}`}
+                        onClick={() => onSelectCause(isActive ? '' : c.key)}
+                      >
+                        {c.label}
+                        {isSuggested && <span className="cause-suggest-pill">추천</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+                {activeInfo && (
+                  <div className="cause-tip">
+                    <strong>{activeInfo.label} 팁 ·</strong> {activeInfo.tip}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </section>
       )}
 

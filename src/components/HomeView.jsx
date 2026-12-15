@@ -1,31 +1,59 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Check,
   ChevronRight,
+  Cloud,
   Flame,
   Mic,
   RefreshCw,
+  Repeat,
   ShieldAlert,
   Sparkles,
   Target,
   TrendingUp,
 } from 'lucide-react';
-import { DAILY_TASKS, calcDaysLeft } from '../utils/storage';
+import {
+  DAILY_TASKS,
+  REVIEW_CAP,
+  SAIL_CAUSES,
+  calcDaysLeft,
+  getDueReviewIds,
+  getUpcomingReviewCount,
+} from '../utils/storage';
 
 export default function HomeView({
   profile,
   routine,
   history,
   feed,
+  reviewQueue = {},
+  weaknessCauses = {},
+  cloudNotice = null,
   onToggleTask,
   onNavigate,
+  onStartReviewMode,
+  onOpenCauseFilter,
   onSyncNow,
   isSyncing,
 }) {
+  const [rvDismissed, setRvDismissed] = useState(false);
+
   const daysLeft = calcDaysLeft(profile.examDate);
   const completedCount = routine.completed.length;
   const totalTasks = DAILY_TASKS.length;
   const routinePct = Math.round((completedCount / totalTasks) * 100);
+
+  const questionIdSet = useMemo(() => {
+    return new Set((feed?.questions || []).map((q) => q.id));
+  }, [feed]);
+
+  const dueIds = useMemo(() => {
+    return getDueReviewIds(reviewQueue).filter((id) => questionIdSet.has(id));
+  }, [reviewQueue, questionIdSet]);
+
+  const upcomingCount = useMemo(() => {
+    return getUpcomingReviewCount(reviewQueue);
+  }, [reviewQueue]);
 
   // Aggregate weakness metrics from practice history
   const recent = history.slice(0, 12);
@@ -49,8 +77,54 @@ export default function HomeView({
     ? [...pillars].sort((a, b) => a.score - b.score)[0]
     : null;
 
+  // Aggregate SAIL speaking weakness cause tags
+  const causeStats = useMemo(() => {
+    const counts = {};
+    SAIL_CAUSES.forEach((c) => {
+      counts[c.key] = 0;
+    });
+    Object.values(weaknessCauses || {}).forEach((causeKey) => {
+      if (Object.prototype.hasOwnProperty.call(counts, causeKey)) {
+        counts[causeKey] += 1;
+      }
+    });
+    const total = Object.values(counts).reduce((a, b) => a + b, 0);
+    let topCause = null;
+    let topCount = 0;
+    SAIL_CAUSES.forEach((c) => {
+      if (counts[c.key] > topCount) {
+        topCount = counts[c.key];
+        topCause = c;
+      }
+    });
+    return { counts, total, topCause, topCount };
+  }, [weaknessCauses]);
+
   return (
     <div className="stack-md">
+      {/* Newer Cloud Backup Notice */}
+      {cloudNotice && (
+        <div className="alert-box alert-info row-between" style={{ gap: 10 }}>
+          <div className="row" style={{ gap: 8, minWidth: 0 }}>
+            <Cloud size={16} color="#0F2942" style={{ flexShrink: 0 }} />
+            <div style={{ fontSize: 12.5 }}>
+              <strong>클라우드에 더 최신 학습 백업이 있습니다.</strong>
+              <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
+                다른 기기에서 저장된 기록(녹음 {cloudNotice.counts?.history || 0}회)을 복원할 수 있어요.
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => onNavigate('updates')}
+            style={{ flexShrink: 0 }}
+          >
+            확인
+          </button>
+        </div>
+      )}
+
       {/* Hero Banner */}
       <section className="card hero-card">
         <div className="row-between">
@@ -105,6 +179,64 @@ export default function HomeView({
           SAIL 첫 가이드
         </button>
       </div>
+
+      {/* 24-Hour Spaced Review Queue Card */}
+      {dueIds.length > 0 && !rvDismissed ? (
+        <section className="card review-card">
+          <div className="row-between">
+            <div className="row" style={{ gap: 6 }}>
+              <Repeat size={17} color="#D96831" />
+              <span style={{ fontSize: 15, fontWeight: 800, color: 'var(--bg-navy)' }}>
+                오늘의 24시간 복습
+              </span>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>
+                (최대 {REVIEW_CAP}문항)
+              </span>
+            </div>
+            <span className="tag tag-accent mono-num">24h · {dueIds.length}문항</span>
+          </div>
+          <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 6, lineHeight: 1.5 }}>
+            24시간이 지난 AL 미달·복습 예약 문항 <strong>{dueIds.length}개</strong>가 기다리고 있어요. 다시 연습해 <strong>AL</strong>을 달성하면 복습 큐에서 자동 졸업합니다.
+          </p>
+          <div className="row" style={{ marginTop: 12 }}>
+            <button
+              id="btn-start-24h-review"
+              type="button"
+              className="btn btn-accent btn-sm"
+              style={{ flex: 1 }}
+              onClick={onStartReviewMode}
+            >
+              <Repeat size={14} />
+              복습 {Math.min(dueIds.length, REVIEW_CAP)}문항 시작
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => setRvDismissed(true)}
+            >
+              나중에
+            </button>
+          </div>
+        </section>
+      ) : upcomingCount > 0 ? (
+        <section className="card card-compact">
+          <div className="row-between">
+            <div className="row" style={{ gap: 7, fontSize: 12.5, color: 'var(--text-secondary)' }}>
+              <Repeat size={15} color="#0F766E" />
+              <span>
+                24시간 복습 대기 중 <strong>{upcomingCount}문항</strong> · 24시간 후 홈에 자동 표시됩니다
+              </span>
+            </div>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => onNavigate('practice')}
+            >
+              연습장
+            </button>
+          </div>
+        </section>
+      ) : null}
 
       {/* Daily 10-Min Commute Routine */}
       <section className="card">
@@ -194,6 +326,42 @@ export default function HomeView({
                 <strong>오늘 집중 약점: {weakest.label}</strong> ({weakest.score}점)
                 <br />
                 {weakest.hint}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Tagged Weakness Cause Summary */}
+        {causeStats.total > 0 && (
+          <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+            <div className="row-between" style={{ marginBottom: 6 }}>
+              <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--bg-navy)' }}>
+                내 발화 약점 원인 요약 (누르면 해당 문항 연습)
+              </span>
+              <span className="mono-num" style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                {causeStats.total}문항 태그됨
+              </span>
+            </div>
+            <div className="cause-chips">
+              {SAIL_CAUSES.map((c) => {
+                const cnt = causeStats.counts[c.key] || 0;
+                const isTop = causeStats.topCause?.key === c.key && cnt > 0;
+                return (
+                  <button
+                    key={c.key}
+                    type="button"
+                    className={`cause-chip ${isTop ? 'top' : ''}`}
+                    disabled={cnt === 0}
+                    onClick={() => onOpenCauseFilter?.(c.key)}
+                  >
+                    {c.label} <span className="mono-num" style={{ opacity: 0.8 }}>{cnt}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {causeStats.topCause && (
+              <div className="cause-tip">
+                가장 많은 원인: <strong>{causeStats.topCause.label}</strong> ({causeStats.topCount}문항) — {causeStats.topCause.tip}
               </div>
             )}
           </div>

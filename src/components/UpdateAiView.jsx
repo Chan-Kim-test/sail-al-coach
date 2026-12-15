@@ -1,16 +1,31 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
+  Cloud,
   CloudDownload,
+  CloudUpload,
   Download,
+  ExternalLink,
   Key,
   PlusCircle,
   RefreshCw,
   Settings,
+  ShieldCheck,
   Smartphone,
   Sparkles,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import { generateSailQuestionWithGemini } from '../utils/geminiService';
+import { GIST_TOKEN_CREATE_URL } from '../utils/cloudSync';
+import {
+  GEMINI_MODEL_OPTIONS,
+  buildBackupPayload,
+  downloadJsonFile,
+  getTodayKey,
+  hasAnyUserRecords,
+  isStoragePersistent,
+  validateBackupPayload,
+} from '../utils/storage';
 
 const GEN_CATEGORIES = [
   'SAIL 시사·업무',
@@ -20,11 +35,28 @@ const GEN_CATEGORIES = [
   '돌발 주제',
 ];
 
+function formatBackupTimestamp(isoOrDate) {
+  if (!isoOrDate) return '';
+  const t = Date.parse(isoOrDate);
+  if (!Number.isFinite(t)) return String(isoOrDate);
+  const d = new Date(t);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
 export default function UpdateAiView({
   feed,
   profile,
+  routine,
+  history,
+  customKeywords,
   settings,
   aiQuestions,
+  reviewQueue,
+  weaknessCauses,
+  cloudStatus = 'idle',
+  cloudError = '',
+  cloudNotice = null,
   onUpdateProfile,
   onUpdateSettings,
   onSyncNow,
@@ -32,11 +64,19 @@ export default function UpdateAiView({
   onAddAiQuestion,
   onDeleteAiQuestion,
   onJumpToPractice,
+  onCloudBackupNow,
+  onCloudFetchForRestore,
+  onApplyRestore,
   onToast,
 }) {
   const [genCategory, setGenCategory] = useState('SAIL 시사·업무');
   const [genTopic, setGenTopic] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [pendingRestore, setPendingRestore] = useState(null);
+  const [isCloudBusy, setIsCloudBusy] = useState(false);
+  const fileInputRef = useRef(null);
+
+  const storagePersistent = isStoragePersistent();
 
   const handleGenerate = async () => {
     if (!settings.geminiApiKey) {
@@ -62,27 +102,110 @@ export default function UpdateAiView({
   };
 
   const handleExportBackup = () => {
-    const payload = {
-      exportedAt: new Date().toISOString(),
+    const stateSnap = {
       profile,
+      routine,
+      history,
+      customKeywords,
       aiQuestions,
+      reviewQueue,
+      weaknessCauses,
+      settings,
     };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `sail-al-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    onToast?.('학습 백업 파일을 저장했습니다.');
+    if (!hasAnyUserRecords(stateSnap)) {
+      onToast?.('아직 저장된 학습 기록이 없어요. 연습이나 키워드 메모 후 백업해 주세요.');
+      return;
+    }
+    const payload = buildBackupPayload(stateSnap);
+    const filename = `sail-al-backup-${getTodayKey()}.json`;
+    const ok = downloadJsonFile(filename, payload);
+    if (ok) {
+      onToast?.(
+        `전체 기록 백업 저장! (녹음 ${payload.counts.history}회 · 키워드 ${payload.counts.customKeywords}개 · 복습 큐 ${payload.counts.reviewQueue}개)`
+      );
+    } else {
+      onToast?.('현재 화면에서 파일 다운로드를 시작하지 못했습니다. 클라우드 백업을 이용해 주세요.');
+    }
   };
+
+  const handlePickRestoreFile = () => {
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+      fileInputRef.current.click();
+    }
+  };
+
+  const handleFileSelected = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      let parsed;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        onToast?.('JSON 형식을 읽을 수 없습니다. 올바른 백업 파일을 선택해 주세요.');
+        return;
+      }
+      const res = validateBackupPayload(parsed);
+      if (!res.valid) {
+        onToast?.(res.error);
+        return;
+      }
+      setPendingRestore({
+        sourceLabel: file.name,
+        isCloud: false,
+        exportedAt: res.meta.exportedAt,
+        counts: res.meta.counts,
+        data: res.data,
+      });
+    } catch {
+      onToast?.('백업 파일을 읽는 중 오류가 발생했습니다.');
+    }
+  };
+
+  const handleFetchCloudRestore = async () => {
+    if (!onCloudFetchForRestore) return;
+    setIsCloudBusy(true);
+    try {
+      const res = await onCloudFetchForRestore();
+      const v = res.validated;
+      setPendingRestore({
+        sourceLabel: 'GitHub 비공개 Gist 클라우드 백업',
+        isCloud: true,
+        exportedAt: res.updatedAt || v.meta.exportedAt,
+        counts: v.meta.counts,
+        data: v.data,
+      });
+    } catch {
+      // Error toast is already handled by App
+    } finally {
+      setIsCloudBusy(false);
+    }
+  };
+
+  const handleConfirmRestore = () => {
+    if (!pendingRestore?.data) return;
+    onApplyRestore?.(pendingRestore.data, { createSafetyBackup: true });
+    setPendingRestore(null);
+  };
+
+  const cloudBadge = (() => {
+    if (!settings.githubToken?.trim()) return { text: '미연결', cls: 'tag-warning' };
+    if (cloudStatus === 'syncing' || isCloudBusy) return { text: '동기화 중...', cls: 'tag-navy' };
+    if (cloudStatus === 'error') return { text: '오류', cls: 'tag-danger' };
+    if (settings.lastCloudBackupAt || cloudStatus === 'synced') {
+      return { text: `백업됨 ${settings.lastCloudBackupAt || ''}`.trim(), cls: 'tag-success' };
+    }
+    return { text: '연결됨', cls: 'tag-success' };
+  })();
 
   return (
     <div className="stack-md">
       <div>
         <h1 className="page-title">AI 코치 & 주기적 업데이트</h1>
         <p className="page-subtitle">
-          앱을 다시 설치하지 않고도 최신 SAIL 문제·공략을 받아오고, Gemini AI로 새 문제와 AL 교정을 받을 수 있습니다.
+          앱을 다시 설치하지 않고도 최신 SAIL 문제·공략을 받아오고, Gemini AI 교정 및 클라우드 백업을 설정할 수 있습니다.
         </p>
       </div>
 
@@ -195,8 +318,11 @@ export default function UpdateAiView({
               value={settings.geminiModel}
               onChange={(e) => onUpdateSettings({ geminiModel: e.target.value })}
             >
-              <option value="gemini-2.5-flash">gemini-2.5-flash (빠르고 무료 티어 최적)</option>
-              <option value="gemini-2.5-pro">gemini-2.5-pro (정밀 문법·표현 교정)</option>
+              {GEMINI_MODEL_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
           </div>
         </div>
@@ -277,7 +403,202 @@ export default function UpdateAiView({
         )}
       </section>
 
-      {/* 3. Personal Exam Settings & Android Tip */}
+      {/* 3. Cloud Auto-Backup (GitHub Secret Gist) & Full JSON Backup/Restore */}
+      <section className="card">
+        <div className="section-header">
+          <h2 className="section-title">
+            <Cloud size={17} color="#0F2942" />
+            클라우드 자동 백업 & 전체 기록 복원
+          </h2>
+          <span className={`tag ${cloudBadge.cls}`}>{cloudBadge.text}</span>
+        </div>
+
+        {!storagePersistent && (
+          <div className="alert-box alert-warning" style={{ marginBottom: 10 }}>
+            현재 브라우저/웹뷰에서 로컬 저장소 영구 보관이 제한되어 있습니다. 학습 후 JSON 백업 또는 GitHub 클라우드 백업을 이용해 기록을 보존하세요.
+          </div>
+        )}
+
+        {cloudNotice && (
+          <div className="alert-box alert-info" style={{ marginBottom: 10 }}>
+            <div className="row-between" style={{ gap: 8 }}>
+              <div style={{ fontSize: 12.5 }}>
+                <strong>클라우드에 더 최신 기록이 있습니다</strong>
+                <div style={{ color: 'var(--text-secondary)' }}>
+                  {formatBackupTimestamp(cloudNotice.updatedAt)} · 녹음 {cloudNotice.counts?.history || 0}회 · 키워드 {cloudNotice.counts?.customKeywords || 0}개
+                </div>
+              </div>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={handleFetchCloudRestore}
+                disabled={isCloudBusy}
+              >
+                미리보기
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="stack-sm">
+          <div className="field-group">
+            <div className="row-between">
+              <label htmlFor="github-gist-token" className="field-label">
+                GitHub 비공개 Gist 토큰 (내 기기 전용 · 백업 JSON에서 제외)
+              </label>
+              <a
+                href={GIST_TOKEN_CREATE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="helper-link"
+              >
+                토큰 30초 발급
+                <ExternalLink size={11} />
+              </a>
+            </div>
+            <input
+              id="github-gist-token"
+              type="password"
+              className="text-input mono-num"
+              placeholder="ghp_... 또는 github_pat_..."
+              value={settings.githubToken || ''}
+              onChange={(e) => onUpdateSettings({ githubToken: e.target.value })}
+            />
+          </div>
+
+          <div className="row-between" style={{ fontSize: 12.5 }}>
+            <label className="row" style={{ cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={settings.cloudAutoBackup !== false}
+                onChange={(e) => onUpdateSettings({ cloudAutoBackup: e.target.checked })}
+              />
+              기록 변경 시 비공개 Gist에 자동 백업
+            </label>
+            {settings.githubGistId && (
+              <span className="mono-num" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                Gist: {settings.githubGistId.slice(0, 8)}…
+              </span>
+            )}
+          </div>
+
+          {cloudError && (
+            <div className="alert-box alert-danger" style={{ fontSize: 12 }}>
+              {cloudError}
+            </div>
+          )}
+
+          <div className="row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <button
+              id="btn-cloud-backup-now"
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={onCloudBackupNow}
+              disabled={cloudStatus === 'syncing' || isCloudBusy}
+            >
+              <CloudUpload size={14} />
+              지금 클라우드 백업
+            </button>
+            <button
+              id="btn-cloud-restore"
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={handleFetchCloudRestore}
+              disabled={cloudStatus === 'syncing' || isCloudBusy}
+            >
+              <CloudDownload size={14} />
+              {isCloudBusy ? '불러오는 중...' : '클라우드에서 복원'}
+            </button>
+          </div>
+
+          <div className="alert-box alert-info" style={{ fontSize: 12 }}>
+            <strong>연동 방법:</strong> 위 <em>토큰 30초 발급</em> 링크에서 <strong>gist</strong> 권한만 체크해 토큰을 만들고 붙여넣으면 APK ↔ Chrome PWA 간 비공개 Gist(<code>sail-al-coach-backup.json</code>)로 자동 동기화됩니다.
+          </div>
+
+          <div className="divider" style={{ margin: '6px 0' }} />
+
+          <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--bg-navy)' }}>
+            로컬 JSON 파일 백업 & 안전 복원
+          </div>
+          <p style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+            발화 기록·내 키워드 메모·AI 생성 문제·24시간 복습 큐·약점 원인 태그·목표일을 한 번에 저장합니다. (API 키·토큰 제외)
+          </p>
+
+          <div className="row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <button
+              id="btn-json-backup"
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={handleExportBackup}
+            >
+              <Download size={14} />
+              전체 기록 JSON 백업
+            </button>
+            <button
+              id="btn-json-restore"
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={handlePickRestoreFile}
+            >
+              <Upload size={14} />
+              JSON 백업 파일 복원
+            </button>
+          </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            style={{ display: 'none' }}
+            onChange={handleFileSelected}
+          />
+
+          {/* Safe Restore Confirmation Panel */}
+          {pendingRestore && (
+            <div className="restore-panel" id="safe-restore-panel">
+              <div className="row" style={{ gap: 6, marginBottom: 6 }}>
+                <ShieldCheck size={16} color="#0F766E" />
+                <strong style={{ fontSize: 14, color: 'var(--bg-navy)' }}>
+                  이 백업으로 복원할까요?
+                </strong>
+              </div>
+              <div style={{ fontSize: 12.5, color: 'var(--text-primary)' }}>
+                <strong>{pendingRestore.sourceLabel}</strong>
+                {pendingRestore.exportedAt && (
+                  <span style={{ color: 'var(--text-muted)' }}>
+                    {' '}· {formatBackupTimestamp(pendingRestore.exportedAt)}
+                  </span>
+                )}
+              </div>
+              <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
+                발화 기록 {pendingRestore.counts.history}회 · 키워드 메모 {pendingRestore.counts.customKeywords}개 · AI 문제 {pendingRestore.counts.aiQuestions}개 · 복습 큐 {pendingRestore.counts.reviewQueue}개 · 원인 태그 {pendingRestore.counts.weaknessCauses}개
+              </div>
+              <p style={{ fontSize: 12, color: 'var(--warning)', marginTop: 8, lineHeight: 1.45 }}>
+                현재 기록 위에 덮어씁니다. <strong>복원 직전에 현재 기기의 기록을 안전 백업 파일로 자동 내려받아</strong> 두니 언제든 되돌릴 수 있습니다.
+              </p>
+              <div className="row" style={{ marginTop: 10 }}>
+                <button
+                  id="btn-confirm-restore"
+                  type="button"
+                  className="btn btn-accent btn-sm"
+                  style={{ flex: 1 }}
+                  onClick={handleConfirmRestore}
+                >
+                  이 백업으로 복원
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setPendingRestore(null)}
+                >
+                  취소
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 4. Personal Exam Settings & Android Tip */}
       <section className="card">
         <div className="section-header">
           <h2 className="section-title">
@@ -311,11 +632,6 @@ export default function UpdateAiView({
               </select>
             </div>
           </div>
-
-          <button className="btn btn-outline btn-block" onClick={handleExportBackup}>
-            <Download size={15} />
-            내 학습 기록 · AI 문제 JSON 백업
-          </button>
         </div>
 
         <div className="alert-box alert-info" style={{ marginTop: 12 }}>
@@ -323,7 +639,7 @@ export default function UpdateAiView({
             <Smartphone size={15} />
             <strong>안드로이드 설치 2가지 방법</strong>
           </div>
-          1) <strong>APK 직접 설치:</strong> 빌드된 <code className="mono-num">app-debug.apk</code>를 안드로이드 폰에 복사해 설치합니다.
+          1) <strong>APK 직접 설치:</strong> GitHub Releases의 <code className="mono-num">sail-al-coach-v*.apk</code>를 설치합니다.
           <br />
           2) <strong>PWA 홈 화면 추가:</strong> Chrome에서 웹 주소 접속 후 메뉴(⋮) → <em>홈 화면에 추가</em>를 누르면 앱처럼 바로 실행됩니다.
         </div>

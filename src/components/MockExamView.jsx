@@ -10,7 +10,14 @@ import {
 import SpeechRecorderPanel from './SpeechRecorderPanel';
 import { speakEnglish } from '../utils/tts';
 
-export default function MockExamView({ feed, settings, onSaveResult, onToast }) {
+export default function MockExamView({
+  feed,
+  settings,
+  weaknessCauses = {},
+  onSetWeaknessCause,
+  onSaveResult,
+  onToast,
+}) {
   const mockSets = feed?.mockSets || [];
   const questionMap = useMemo(() => {
     const map = {};
@@ -240,6 +247,12 @@ export default function MockExamView({ feed, settings, onSaveResult, onToast }) 
           settings={settings}
           maxSeconds={120}
           compact
+          selectedCause={weaknessCauses?.[currentQ.id] || ''}
+          onSelectCause={
+            onSetWeaknessCause
+              ? (causeKey) => onSetWeaknessCause(currentQ.id, causeKey)
+              : undefined
+          }
           onSaveResult={handleQuestionResult}
           onToast={onToast}
         />
