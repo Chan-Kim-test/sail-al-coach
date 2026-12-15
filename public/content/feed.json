@@ -1,7 +1,16 @@
 {
-  "version": "2026.12.15-v2",
+  "version": "2026.12.15",
   "updatedAt": "2026-12-15",
   "changelog": [
+    {
+      "version": "2026.12.15",
+      "date": "2026-12-15",
+      "highlights": [
+        "비암기·느린 화자의 AL 달성을 위한 신규 업무 및 일상 실전 연습문제 2문항",
+        "[롤플레이] 사내 구내식당 및 카페 운영 시간 변경 문의 실전 문제 & 키워드 3개 추가",
+        "[SAIL 시사·업무] AI 기반 번역 및 요약 툴 도입에 따른 업무 효율화 실전 문제 & 키워드 3개 추가"
+      ]
+    },
     {
       "version": "2026.12.15-v2",
       "date": "2026-12-15",
@@ -356,60 +365,169 @@
       "id": "fr-describe",
       "title": "묘사형 (장소·사람·물건)",
       "trigger": "Describe / Tell me about...",
-      "structure": ["한 줄 인상(결론)", "위치·외관 핵심 2가지", "거기서 내가 주로 하는 행동", "최근 다녀온 짧은 기억 + 마무리"],
+      "structure": [
+        "한 줄 인상(결론)",
+        "위치·외관 핵심 2가지",
+        "거기서 내가 주로 하는 행동",
+        "최근 다녀온 짧은 기억 + 마무리"
+      ],
       "tenseRule": "현재 시제 중심 → 마지막 기억 1~2문장만 과거 시제 전환",
-      "boosters": ["What I love most about it is...", "Whenever I go there, I tend to...", "Just recently, I stopped by and..."]
+      "boosters": [
+        "What I love most about it is...",
+        "Whenever I go there, I tend to...",
+        "Just recently, I stopped by and..."
+      ]
     },
     {
       "id": "fr-routine",
       "title": "루틴/습관형 (평소 어떻게 하나요?)",
       "trigger": "What do you usually do / Walk me through...",
-      "structure": ["빈도/전반적 습관", "시간 순서 3단계 (First → Then → Finally)", "예외 상황 (When I'm busy...)", "이 루틴이 좋은 이유"],
+      "structure": [
+        "빈도/전반적 습관",
+        "시간 순서 3단계 (First → Then → Finally)",
+        "예외 상황 (When I'm busy...)",
+        "이 루틴이 좋은 이유"
+      ],
       "tenseRule": "현재 시제 일관 유지 + 빈도 부사(usually, tend to) 활용",
-      "boosters": ["On a typical weekday...", "Depending on my workload...", "That routine helps me recharge."]
+      "boosters": [
+        "On a typical weekday...",
+        "Depending on my workload...",
+        "That routine helps me recharge."
+      ]
     },
     {
       "id": "fr-past-story",
       "title": "과거 경험/기억에 남는 일 (AL 핵심!)",
       "trigger": "Tell me about a memorable time / What happened...",
-      "structure": ["언제·어디서·누구와 (배경)", "예상치 못한 사건/문제 발생", "내가 대처한 과정", "결과 + 지금 돌아본 느낌"],
+      "structure": [
+        "언제·어디서·누구와 (배경)",
+        "예상치 못한 사건/문제 발생",
+        "내가 대처한 과정",
+        "결과 + 지금 돌아본 느낌"
+      ],
       "tenseRule": "배경·사건·대처는 100% 과거 시제(-ed/불규칙), 마지막 소감만 현재 시제!",
-      "boosters": ["It happened about a year ago when...", "Out of nowhere, ...", "Looking back, I realized that..."]
+      "boosters": [
+        "It happened about a year ago when...",
+        "Out of nowhere, ...",
+        "Looking back, I realized that..."
+      ]
     },
     {
       "id": "fr-compare",
       "title": "과거 vs 현재 비교·변화형",
       "trigger": "How has ... changed / Compare the past and now",
-      "structure": ["큰 변화 한 줄 요약", "예전에는 어땠는지 (used to + 동사원형)", "지금은 어떻게 달라졌는지 (현재완료/현재)", "앞으로의 전망 또는 내 생각"],
+      "structure": [
+        "큰 변화 한 줄 요약",
+        "예전에는 어땠는지 (used to + 동사원형)",
+        "지금은 어떻게 달라졌는지 (현재완료/현재)",
+        "앞으로의 전망 또는 내 생각"
+      ],
       "tenseRule": "used to(과거) → has become / now(현재) 시제 대비가 AL의 핵심 점수원!",
-      "boosters": ["Back then, people used to...", "Nowadays, however, ...", "Overall, I'd say the change has been mostly positive."]
+      "boosters": [
+        "Back then, people used to...",
+        "Nowadays, however, ...",
+        "Overall, I'd say the change has been mostly positive."
+      ]
     },
     {
       "id": "fr-roleplay-ask",
       "title": "롤플레이 11번 (정보 질문하기)",
       "trigger": "Ask 3~4 questions about...",
-      "structure": ["상황 설명 인사 (Hi, I'm calling to...)", "기본 정보 질문 1 (일정/가격)", "조건·옵션 질문 2 (할인/주차/변경)", "디테일 확인 질문 3 + 감사 인사"],
+      "structure": [
+        "상황 설명 인사 (Hi, I'm calling to...)",
+        "기본 정보 질문 1 (일정/가격)",
+        "조건·옵션 질문 2 (할인/주차/변경)",
+        "디테일 확인 질문 3 + 감사 인사"
+      ],
       "tenseRule": "의문문 어순 정확도! (Could you tell me if... / Do I need to...)",
-      "boosters": ["I was wondering if you could tell me...", "Also, just to double-check, ...", "Thanks so much for the info!"]
+      "boosters": [
+        "I was wondering if you could tell me...",
+        "Also, just to double-check, ...",
+        "Thanks so much for the info!"
+      ]
     },
     {
       "id": "fr-roleplay-solve",
       "title": "롤플레이 12번 (돌발 문제 해결)",
       "trigger": "Explain the problem and offer 2~3 alternatives",
-      "structure": ["사과/상황 공유 (I'm really sorry, but...)", "문제 원인 1~2문장", "대안 1 제안 + 대안 2 제안", "상대 의견 묻기 & 마무리"],
+      "structure": [
+        "사과/상황 공유 (I'm really sorry, but...)",
+        "문제 원인 1~2문장",
+        "대안 1 제안 + 대안 2 제안",
+        "상대 의견 묻기 & 마무리"
+      ],
       "tenseRule": "상황(과거/현재완료) + 대안(could/would/can) 자연스럽게 연결",
-      "boosters": ["I ran into an unexpected issue...", "First, we could..., or alternatively, ...", "Which option sounds better to you?"]
+      "boosters": [
+        "I ran into an unexpected issue...",
+        "First, we could..., or alternatively, ...",
+        "Which option sounds better to you?"
+      ]
     },
     {
       "id": "fr-issue",
       "title": "시사·사회·업무 토론형 (SAIL 고난도)",
       "trigger": "What is your opinion on / Pros and cons / Challenges in...",
-      "structure": ["내 입장 명확히 (균형 있게)", "찬성/긍정 측면 + 근거", "우려/부정 측면 + 실제 사례", "현실적 해결 방향 또는 결론"],
+      "structure": [
+        "내 입장 명확히 (균형 있게)",
+        "찬성/긍정 측면 + 근거",
+        "우려/부정 측면 + 실제 사례",
+        "현실적 해결 방향 또는 결론"
+      ],
       "tenseRule": "현재·조동사(should, might, can) + 연결어(On the one hand / However / Therefore)",
-      "boosters": ["From my perspective, ...", "On the one hand, ... On the other hand, ...", "To strike a balance, I think we need to..."]
+      "boosters": [
+        "From my perspective, ...",
+        "On the one hand, ... On the other hand, ...",
+        "To strike a balance, I think we need to..."
+      ]
     }
   ],
   "questions": [
+    {
+      "category": "롤플레이",
+      "topic": "사내 구내식당 및 카페 운영 시간 변경 문의",
+      "difficulty": "Level 3 (AL 핵심)",
+      "prompt": "Our company is changing the operating hours of the cafeteria and the ground-floor coffee shop next week. Ask the person in charge 2 or 3 questions to get the exact schedule and details.",
+      "koreanIntent": "변경되는 구내식당 및 카페 운영 시간에 대해 담당자에게 구체적인 일정을 묻고 확인하는 롤플레이 질문",
+      "targetTense": "present",
+      "targetSeconds": 95,
+      "keywords": [
+        "operating hours (운영 시간)",
+        "cafeteria (구내식당)",
+        "schedule change (일정 변경)"
+      ],
+      "skeleton": [
+        "인사 및 변경 사항 언급: I heard the cafeteria hours are changing.",
+        "첫 번째 질문 (시간 문의): Could you tell me the exact opening and closing times?",
+        "두 번째 질문 (예외 문의): Does this apply to weekends as well?",
+        "마무리: Thank you for your help."
+      ],
+      "sampleAL": "Hi, I heard that the operating hours of our office cafeteria and the first-floor coffee shop are changing starting next week. Could you please tell me the exact opening and closing times for both? Also, I was wondering if this new schedule applies to weekends or only weekdays, because I often work late on Thursdays. Lastly, will the mobile ordering app be updated automatically? Thanks for your help.",
+      "id": "ota-20261215-1",
+      "addedAt": "2026-12-15"
+    },
+    {
+      "category": "SAIL 시사·업무",
+      "topic": "AI 기반 번역 및 요약 툴 도입에 따른 업무 효율화",
+      "difficulty": "Level 4 (SAIL 토론형)",
+      "prompt": "Many companies are adopting AI-based translation and meeting summary tools. How has this technology changed your daily work routine, and what are its pros and cons?",
+      "koreanIntent": "업무 내 AI 툴 도입이 가져온 일상의 변화와 장단점을 논리적으로 설명 (현재 시제 중심)",
+      "targetTense": "present",
+      "targetSeconds": 95,
+      "keywords": [
+        "meeting summary (회의 요약)",
+        "efficiency (효율성)",
+        "accuracy (정확도)"
+      ],
+      "skeleton": [
+        "결론: AI tools have greatly improved my daily work efficiency.",
+        "이유 (장점): They quickly summarize long emails and meeting notes.",
+        "단점/주의점: However, sometimes they lack accuracy, so manual checking is still needed.",
+        "마무리: Overall, they are useful assistants for routine tasks."
+      ],
+      "sampleAL": "To be honest, adopting AI-based translation and meeting summary tools has made a huge difference in my daily work. First of all, it saves me a lot of time because I no longer have to write long meeting minutes from scratch. I can just review the AI-generated notes. However, there are some downsides. Sometimes the AI misinterprets technical terms or nuances, so I always have to double-check the text manually. Overall, while it is not perfect, it greatly boosts our team's productivity.",
+      "id": "ota-20261215-2",
+      "addedAt": "2026-12-15"
+    },
     {
       "id": "q-concert-1",
       "category": "내 맞춤 (공연장·공원·카페)",
@@ -420,7 +538,11 @@
       "koreanIntent": "자주 가는 콘서트 공연장 묘사 + 현장 분위기가 특별한 이유 (현재 시제 중심, 시각·청각 디테일 2가지)",
       "targetTense": "present",
       "targetSeconds": 95,
-      "keywords": ["great acoustics & big screens (음향·대형 스크린)", "glowing light sticks (응원봉 물결)", "electric live energy (현장 떼창·에너지)"],
+      "keywords": [
+        "great acoustics & big screens (음향·대형 스크린)",
+        "glowing light sticks (응원봉 물결)",
+        "electric live energy (현장 떼창·에너지)"
+      ],
       "skeleton": [
         "결론: Well, I really love going to live concerts, and the venue I visit most often is...",
         "묘사: It's a huge indoor arena with impressive lighting, giant LED screens, and surprisingly clear acoustics.",
@@ -439,7 +561,11 @@
       "koreanIntent": "공연 전후 루틴(카페·산책 연계 가능!) + 예전 vs 요즘 음악/공연 취향 변화 (used to ↔ nowadays 시제 대비)",
       "targetTense": "mixed",
       "targetSeconds": 100,
-      "keywords": ["grab coffee nearby before show (공연 전 근처 카페)", "used to prefer loud pop (예전엔 신나는 곡)", "now enjoy calm live vocals (요즘은 라이브 보컬·밴드)"],
+      "keywords": [
+        "grab coffee nearby before show (공연 전 근처 카페)",
+        "used to prefer loud pop (예전엔 신나는 곡)",
+        "now enjoy calm live vocals (요즘은 라이브 보컬·밴드)"
+      ],
       "skeleton": [
         "전후 루틴: Usually, I arrive at the venue about an hour early, grab an iced coffee at a nearby cafe, and listen to the artist's setlist to get hyped.",
         "공연 후: After the show, I like walking slowly to the subway while replaying my favorite moments in my head.",
@@ -458,7 +584,11 @@
       "koreanIntent": "가장 기억에 남는 콘서트 경험 (100% 과거 시제 유지 + 티켓팅/날씨/깜짝 앵콜 같은 예상 밖 반전 넣기!)",
       "targetTense": "past",
       "targetSeconds": 105,
-      "keywords": ["struggled to get tickets (치열한 티켓팅 성공)", "unexpected surprise encore (예상 밖 앵콜·게스트)", "felt completely recharged (스트레스 완벽 해소)"],
+      "keywords": [
+        "struggled to get tickets (치열한 티켓팅 성공)",
+        "unexpected surprise encore (예상 밖 앵콜·게스트)",
+        "felt completely recharged (스트레스 완벽 해소)"
+      ],
       "skeleton": [
         "배경(과거): Actually, the most unforgettable concert I went to happened about a year ago.",
         "과정(과거): At first, the tickets sold out in seconds, so I thought I missed my chance, but I kept refreshing and miraculously grabbed a canceled seat.",
@@ -477,7 +607,11 @@
       "koreanIntent": "집 앞 공원 묘사 + 산책(걷기) 루틴 + 단골 카페까지 한 번에 연결! (공원·걷기·카페 3개 서베이 만능 방어)",
       "targetTense": "present",
       "targetSeconds": 95,
-      "keywords": ["tree-lined walking path (나무 산책로)", "listen to concert playlist (콘서트 플레이리스트 들으며 걷기)", "stop by cozy neighborhood cafe (단골 카페 들러 마무리)"],
+      "keywords": [
+        "tree-lined walking path (나무 산책로)",
+        "listen to concert playlist (콘서트 플레이리스트 들으며 걷기)",
+        "stop by cozy neighborhood cafe (단골 카페 들러 마무리)"
+      ],
       "skeleton": [
         "결론: Right in front of my home, there's a lovely neighborhood park that I walk through almost every week.",
         "묘사: It isn't massive, but it has a clean tree-lined walking path, wooden benches, and lots of neighbors walking their dogs.",
@@ -496,7 +630,11 @@
       "koreanIntent": "콘서트 롤플레이 11번: 좌석·입장 시간·물품보관함/주차·취소 규정 등 의문문 3~4개 깔끔하게 질문하기",
       "targetTense": "present",
       "targetSeconds": 80,
-      "keywords": ["doors open time & seating view (입장 시간·좌석 시야)", "lockers or parking (보관함·주차 여부)", "ticket pickup / refund policy (현장 수령·환불 규정)"],
+      "keywords": [
+        "doors open time & seating view (입장 시간·좌석 시야)",
+        "lockers or parking (보관함·주차 여부)",
+        "ticket pickup / refund policy (현장 수령·환불 규정)"
+      ],
       "skeleton": [
         "인사: Hi, I'm calling because I'm planning to book tickets for next month's concert, and it's my first time visiting your venue.",
         "질문1: First, could you tell me what time the doors open and whether the second-floor seats have an unobstructed view?",
@@ -515,7 +653,11 @@
       "koreanIntent": "콘서트 롤플레이 12번: 진심 사과 + 불가피한 사유 + 현실적 대안 2~3개(표 양도/환불/주말 카페·식사 대접) 제시!",
       "targetTense": "mixed",
       "targetSeconds": 90,
-      "keywords": ["urgent work / family matter (갑작스런 업무·집안일)", "transfer my ticket to another friend (다른 친구에게 양도)", "refund or treat dinner/cafe next weekend (환불 또는 다음 주말 내가 대접)"],
+      "keywords": [
+        "urgent work / family matter (갑작스런 업무·집안일)",
+        "transfer my ticket to another friend (다른 친구에게 양도)",
+        "refund or treat dinner/cafe next weekend (환불 또는 다음 주말 내가 대접)"
+      ],
       "skeleton": [
         "사과: Hey, I'm honestly so sorry to drop this on you right before Friday's concert.",
         "이유: An urgent issue just came up at work, and there's no way I can make it to the venue on time.",
@@ -534,7 +676,11 @@
       "koreanIntent": "콘서트 롤플레이 13번 연계 경험: 공연 당일 티켓/교통/일정 돌발 문제 극복 (100% 과거 시제 유지!)",
       "targetTense": "past",
       "targetSeconds": 95,
-      "keywords": ["heavy traffic / delayed train (교통 체증·지연)", "almost missed opening song (오프닝 놓칠 뻔)", "switched to subway & ran (지하철 환승해 해결)"],
+      "keywords": [
+        "heavy traffic / delayed train (교통 체증·지연)",
+        "almost missed opening song (오프닝 놓칠 뻔)",
+        "switched to subway & ran (지하철 환승해 해결)"
+      ],
       "skeleton": [
         "배경(과거): Actually, a stressful situation happened on the day of a concert I went to last summer.",
         "사건(과거): It started raining heavily, so the bus I took got stuck in terrible traffic thirty minutes before the show.",
@@ -553,7 +699,11 @@
       "koreanIntent": "현재 사는 동네 묘사 + 가장 마음에 드는 점 설명 (현재 시제 중심, 구체적 장소 1~2곳 언급)",
       "targetTense": "present",
       "targetSeconds": 90,
-      "keywords": ["quiet residential area (조용한 주거지)", "walking trail / park (산책로·공원)", "convenient transit (편리한 교통)"],
+      "keywords": [
+        "quiet residential area (조용한 주거지)",
+        "walking trail / park (산책로·공원)",
+        "convenient transit (편리한 교통)"
+      ],
       "skeleton": [
         "결론: I live in a pretty quiet, family-friendly neighborhood in...",
         "묘사: There is a small park nearby and plenty of cafes within walking distance.",
@@ -572,7 +722,11 @@
       "koreanIntent": "동네의 과거 vs 현재 변화 비교 + 내 평가 (used to 과거 시제 ↔ has become 현재완료 대비가 AL 핵심!)",
       "targetTense": "mixed",
       "targetSeconds": 95,
-      "keywords": ["used to be quiet (예전엔 조용했음)", "new cafes & apartments (새 카페·아파트)", "more convenient but crowded (편해졌지만 붐빔)"],
+      "keywords": [
+        "used to be quiet (예전엔 조용했음)",
+        "new cafes & apartments (새 카페·아파트)",
+        "more convenient but crowded (편해졌지만 붐빔)"
+      ],
       "skeleton": [
         "결론: Compared to a few years ago, my neighborhood has changed quite a bit.",
         "과거: Back then, there used to be mostly small local shops and empty lots.",
@@ -591,7 +745,11 @@
       "koreanIntent": "집/동네에서 겪은 기억에 남는 일 또는 돌발 문제 (과거 시제 일관성 + 문제 발생→해결 과정)",
       "targetTense": "past",
       "targetSeconds": 100,
-      "keywords": ["power outage / water leak (정전·누수·고장)", "panicked at first (처음엔 당황)", "called management office (관리사무소 연락해 해결)"],
+      "keywords": [
+        "power outage / water leak (정전·누수·고장)",
+        "panicked at first (처음엔 당황)",
+        "called management office (관리사무소 연락해 해결)"
+      ],
       "skeleton": [
         "배경(과거): Actually, a memorable issue happened in my apartment last winter.",
         "사건(과거): Out of nowhere, the heating stopped working on one of the coldest nights of the year.",
@@ -610,7 +768,11 @@
       "koreanIntent": "평소 출근~퇴근 루틴을 시간순으로 설명 + 가장 바쁜 시간대와 이유",
       "targetTense": "present",
       "targetSeconds": 90,
-      "keywords": ["check emails & priorities (메일·우선순위 확인)", "team sync meetings (팀 미팅)", "focus time in afternoon (오후 집중 업무)"],
+      "keywords": [
+        "check emails & priorities (메일·우선순위 확인)",
+        "team sync meetings (팀 미팅)",
+        "focus time in afternoon (오후 집중 업무)"
+      ],
       "skeleton": [
         "결론: On a typical weekday, my schedule is pretty structured, and the morning is definitely the busiest.",
         "순서: First, I get in around 8:30 and review my emails and daily priorities. Then I usually have a quick team sync.",
@@ -629,7 +791,11 @@
       "koreanIntent": "SAIL 사내 시험 빈출! 업무상 어려움/실수 극복 경험 (과거 시제 + 원인→대응→배운 점)",
       "targetTense": "past",
       "targetSeconds": 105,
-      "keywords": ["tight deadline / miscommunication (촉박한 마감·소통 오해)", "shared early with team (팀에 빠르게 공유)", "double-check checklist (체크리스트 도입)"],
+      "keywords": [
+        "tight deadline / miscommunication (촉박한 마감·소통 오해)",
+        "shared early with team (팀에 빠르게 공유)",
+        "double-check checklist (체크리스트 도입)"
+      ],
       "skeleton": [
         "배경(과거): A challenging moment that comes to mind happened about six months ago during a tight project deadline.",
         "문제(과거): There was a small miscommunication between two teams about the final specifications.",
@@ -648,7 +814,11 @@
       "koreanIntent": "최근 여행/출장 경험 + 예상 밖 에피소드 (과거 시제 유지 훈련)",
       "targetTense": "past",
       "targetSeconds": 95,
-      "keywords": ["Jeju / Japan / business trip (장소)", "local food & scenery (음식·풍경)", "sudden rain / flight delay (갑작스런 비·지연)"],
+      "keywords": [
+        "Jeju / Japan / business trip (장소)",
+        "local food & scenery (음식·풍경)",
+        "sudden rain / flight delay (갑작스런 비·지연)"
+      ],
       "skeleton": [
         "결론(과거): The most recent trip I took was a short getaway to ... a few months ago.",
         "활동(과거): I mainly wanted to relax, so I visited a few local spots and tried great food.",
@@ -667,7 +837,11 @@
       "koreanIntent": "단골 카페/휴식 장소 묘사 + 자주 가는 이유 2가지",
       "targetTense": "present",
       "targetSeconds": 85,
-      "keywords": ["cozy wooden interior (아늑한 분위기)", "not too noisy (적당한 소음)", "good iced Americano / seating (커피·좌석)"],
+      "keywords": [
+        "cozy wooden interior (아늑한 분위기)",
+        "not too noisy (적당한 소음)",
+        "good iced Americano / seating (커피·좌석)"
+      ],
       "skeleton": [
         "결론: Yes, there's a small neighborhood cafe about ten minutes from my house that I go to almost every weekend.",
         "분위기: It has warm wooden tables, big windows, and soft background jazz music.",
@@ -686,7 +860,11 @@
       "koreanIntent": "롤플레이 11번: 의문문 어순 정확하게 3~4개 질문하기 (시간·비용·준비물·환불/주차 등)",
       "targetTense": "present",
       "targetSeconds": 75,
-      "keywords": ["class schedule & fee (일정·수강료)", "beginner friendly? (초보 가능 여부)", "equipment / refund policy (준비물·환불 규정)"],
+      "keywords": [
+        "class schedule & fee (일정·수강료)",
+        "beginner friendly? (초보 가능 여부)",
+        "equipment / refund policy (준비물·환불 규정)"
+      ],
       "skeleton": [
         "인사: Hi, I'm calling because I'm interested in signing up for your weekend class.",
         "질문1: First, could you tell me what times the class runs and how much the monthly fee is?",
@@ -705,7 +883,11 @@
       "koreanIntent": "롤플레이 12번: 상황 설명 + 진심 어린 사과 + 현실적인 대안 2~3개 제시 (AL 핵심 감점 구간!)",
       "targetTense": "mixed",
       "targetSeconds": 85,
-      "keywords": ["urgent work issue (긴급 업무 발생)", "meet later tonight / reschedule weekend (늦게 보기 vs 주말 변경)", "my treat (내가 살게)"],
+      "keywords": [
+        "urgent work issue (긴급 업무 발생)",
+        "meet later tonight / reschedule weekend (늦게 보기 vs 주말 변경)",
+        "my treat (내가 살게)"
+      ],
       "skeleton": [
         "사과: Hey, I'm really sorry to tell you this at the last minute, especially on your birthday.",
         "상황: An urgent system issue just came up at the office, so I have to stay late to wrap it up.",
@@ -724,7 +906,11 @@
       "koreanIntent": "롤플레이 13번 연계 경험: 약속 취소/변경했던 실제 경험 (100% 과거 시제로 서술)",
       "targetTense": "past",
       "targetSeconds": 95,
-      "keywords": ["caught a bad cold / sudden overtime (독감·갑작스런 야근)", "felt awful & apologized (미안해서 즉시 사과)", "friend was understanding (친구가 이해해 줌)"],
+      "keywords": [
+        "caught a bad cold / sudden overtime (독감·갑작스런 야근)",
+        "felt awful & apologized (미안해서 즉시 사과)",
+        "friend was understanding (친구가 이해해 줌)"
+      ],
       "skeleton": [
         "결론(과거): Yes, actually, something very similar happened to me about a year ago.",
         "상황(과거): I had planned a weekend dinner with a close friend, but I came down with a sudden fever that morning.",
@@ -743,7 +929,11 @@
       "koreanIntent": "돌발 단골! 날씨 변화 + 일상 영향 (과거 vs 최근 비교 + 내 구체적 습관 변화)",
       "targetTense": "mixed",
       "targetSeconds": 95,
-      "keywords": ["shorter spring & fall (짧아진 봄·가을)", "extreme summer heat / sudden rain (폭염·국지성 호우)", "always carry small umbrella (우산 상비·실내 활동)"],
+      "keywords": [
+        "shorter spring & fall (짧아진 봄·가을)",
+        "extreme summer heat / sudden rain (폭염·국지성 호우)",
+        "always carry small umbrella (우산 상비·실내 활동)"
+      ],
       "skeleton": [
         "결론: Honestly, I've noticed huge changes in the weather here over the last few years.",
         "비교: In the past, Korea used to have four very distinct seasons, but lately spring and fall feel way shorter.",
@@ -762,7 +952,11 @@
       "koreanIntent": "건강/스트레스 관리 루틴 + 최근 시작한 건강한 습관 1가지",
       "targetTense": "mixed",
       "targetSeconds": 90,
-      "keywords": ["evening walk / stretching (저녁 산책·스트레칭)", "cut down late caffeine (오후 카페인 줄이기)", "better sleep quality (수면 질 개선)"],
+      "keywords": [
+        "evening walk / stretching (저녁 산책·스트레칭)",
+        "cut down late caffeine (오후 카페인 줄이기)",
+        "better sleep quality (수면 질 개선)"
+      ],
       "skeleton": [
         "결론: To be honest, I'm not a hardcore gym person, so I focus on simple daily habits to manage stress.",
         "최근 습관: About three months ago, I started taking a 20-minute walk after dinner and cutting off coffee after 2 PM.",
@@ -781,7 +975,11 @@
       "koreanIntent": "기술 변화(업무·소통) + 장점과 단점 양면 서술 (On the one hand / On the other hand 활용)",
       "targetTense": "mixed",
       "targetSeconds": 100,
-      "keywords": ["messaging apps & AI tools (메신저·AI 도구)", "fast efficiency (빠른 업무 효율)", "hard to disconnect after work (퇴근 후 단절 어려움)"],
+      "keywords": [
+        "messaging apps & AI tools (메신저·AI 도구)",
+        "fast efficiency (빠른 업무 효율)",
+        "hard to disconnect after work (퇴근 후 단절 어려움)"
+      ],
       "skeleton": [
         "결론: Technology has completely transformed how I work and stay in touch with people.",
         "장점: On the one hand, cloud tools and AI assistants save me tons of time on repetitive tasks.",
@@ -800,7 +998,11 @@
       "koreanIntent": "SAIL 특화 업무·이슈형! AI 도입의 장점과 우려를 균형 있게 논리적으로 제시",
       "targetTense": "present",
       "targetSeconds": 110,
-      "keywords": ["boosts productivity (생산성 향상)", "data security & over-reliance (보안·과도한 의존 우려)", "human judgment still essential (인간의 최종 판단 필수)"],
+      "keywords": [
+        "boosts productivity (생산성 향상)",
+        "data security & over-reliance (보안·과도한 의존 우려)",
+        "human judgment still essential (인간의 최종 판단 필수)"
+      ],
       "skeleton": [
         "입장: From my perspective, AI at work is a powerful tool, as long as we stay aware of its limits.",
         "장점: On the positive side, it automates repetitive work like summarizing reports or translating drafts, which lets employees focus on creative decisions.",
@@ -819,7 +1021,11 @@
       "koreanIntent": "SAIL 업무 토론 빈출! 출근 vs 하이브리드 근무 비교 + 내 입장 & 이유",
       "targetTense": "present",
       "targetSeconds": 105,
-      "keywords": ["hybrid is best balance (하이브리드가 최적 균형)", "save commute time (출퇴근 시간 절약)", "in-person collaboration matters (대면 협업도 중요)"],
+      "keywords": [
+        "hybrid is best balance (하이브리드가 최적 균형)",
+        "save commute time (출퇴근 시간 절약)",
+        "in-person collaboration matters (대면 협업도 중요)"
+      ],
       "skeleton": [
         "입장: If I had to choose, I'd say a hybrid model strikes the best balance for most teams.",
         "재택 장점: Working remotely a couple of days a week saves commuting energy and helps with deep solo focus.",
@@ -838,7 +1044,11 @@
       "koreanIntent": "SAIL 사회 이슈 토론형! 개인 차원 + 기업/사회 차원 해결책을 구조화해서 말하기",
       "targetTense": "present",
       "targetSeconds": 105,
-      "keywords": ["reusable tumblers & bags (텀블러·장바구니)", "eco-friendly packaging (친환경 포장)", "consistent incentives (지속적 인센티브)"],
+      "keywords": [
+        "reusable tumblers & bags (텀블러·장바구니)",
+        "eco-friendly packaging (친환경 포장)",
+        "consistent incentives (지속적 인센티브)"
+      ],
       "skeleton": [
         "입장: That's a really important topic. I think tackling plastic waste requires effort from both individuals and businesses.",
         "개인: On a personal level, small daily habits like carrying a tumbler or separating recycling properly really add up over time.",
@@ -857,7 +1067,11 @@
       "koreanIntent": "SAIL 직장/사회 이슈형! 세대 차이의 어려움 + 소통 해결책 제안",
       "targetTense": "present",
       "targetSeconds": 105,
-      "keywords": ["different communication styles (소통 방식 차이)", "feedback & work-life balance (피드백·워라밸 관점)", "mutual respect & clear goals (상호 존중·명확한 목표)"],
+      "keywords": [
+        "different communication styles (소통 방식 차이)",
+        "feedback & work-life balance (피드백·워라밸 관점)",
+        "mutual respect & clear goals (상호 존중·명확한 목표)"
+      ],
       "skeleton": [
         "입장: Working across different generations definitely brings diverse strengths, though it can create friction at times.",
         "어려움: The biggest challenge usually comes from communication styles—older colleagues may prefer phone calls or meetings, while younger ones prefer quick messages.",
@@ -876,7 +1090,11 @@
       "koreanIntent": "감동받거나 위로받았던 음악/영화 경험 (배경→감정→변화 과거 시제 스토리텔링)",
       "targetTense": "past",
       "targetSeconds": 95,
-      "keywords": ["exhausted from work (업무로 지쳤을 때)", "watched / listened by chance (우연히 접함)", "felt comforted & motivated (위로받고 다시 힘냄)"],
+      "keywords": [
+        "exhausted from work (업무로 지쳤을 때)",
+        "watched / listened by chance (우연히 접함)",
+        "felt comforted & motivated (위로받고 다시 힘냄)"
+      ],
       "skeleton": [
         "배경(과거): Actually, a movie that really left a lasting impression on me was ... which I watched a couple of years ago.",
         "당시 상황(과거): At that time, I was feeling pretty drained from work and constantly doubting myself.",
@@ -893,7 +1111,12 @@
       "subtitle": "콘서트 공연장 → 루틴·변화 → 기억에 남는 공연 → 집 앞 공원·카페 (4문항)",
       "durationMin": 8,
       "difficulty": "내 맞춤 · Level 3 (AL)",
-      "questionIds": ["q-concert-1", "q-concert-2", "q-concert-3", "q-park-1"]
+      "questionIds": [
+        "q-concert-1",
+        "q-concert-2",
+        "q-concert-3",
+        "q-park-1"
+      ]
     },
     {
       "id": "mock-concert-rp",
@@ -901,7 +1124,11 @@
       "subtitle": "티켓·공연장 문의 → 못 가게 됨 대안 제시 → 공연 당일 돌발 해결 경험",
       "durationMin": 6,
       "difficulty": "내 맞춤 · Level 3 (AL)",
-      "questionIds": ["q-concert-rp11", "q-concert-rp12", "q-concert-rp13"]
+      "questionIds": [
+        "q-concert-rp11",
+        "q-concert-rp12",
+        "q-concert-rp13"
+      ]
     },
     {
       "id": "mock-al-mini",
@@ -909,7 +1136,11 @@
       "subtitle": "묘사 → 비교/변화 → 과거 경험 (느린 화자 AL 핵심 검증)",
       "durationMin": 6,
       "difficulty": "Level 3 (AL 추천)",
-      "questionIds": ["q-home-1", "q-home-2", "q-home-3"]
+      "questionIds": [
+        "q-home-1",
+        "q-home-2",
+        "q-home-3"
+      ]
     },
     {
       "id": "mock-roleplay",
@@ -917,7 +1148,11 @@
       "subtitle": "문의하기 → 돌발 문제 해결 → 유사 경험 (IH→AL 돌파구)",
       "durationMin": 6,
       "difficulty": "Level 3 (AL 추천)",
-      "questionIds": ["q-rp-11", "q-rp-12", "q-rp-13"]
+      "questionIds": [
+        "q-rp-11",
+        "q-rp-12",
+        "q-rp-13"
+      ]
     },
     {
       "id": "mock-sail-issue",
@@ -925,7 +1160,11 @@
       "subtitle": "AI 업무 도입 → 유연근무 → 세대 소통 (SAIL 고난도 대비)",
       "durationMin": 7,
       "difficulty": "Level 4 (SAIL 특화)",
-      "questionIds": ["q-sail-1", "q-sail-2", "q-sail-4"]
+      "questionIds": [
+        "q-sail-1",
+        "q-sail-2",
+        "q-sail-4"
+      ]
     },
     {
       "id": "mock-full",
@@ -933,7 +1172,17 @@
       "subtitle": "일상 콤보 + 업무 + 돌발 + 롤플레이 + SAIL 이슈 종합 평가",
       "durationMin": 18,
       "difficulty": "Level 3~4 종합",
-      "questionIds": ["q-home-1", "q-home-2", "q-work-2", "q-unexp-1", "q-unexp-3", "q-rp-11", "q-rp-12", "q-rp-13", "q-sail-1"]
+      "questionIds": [
+        "q-home-1",
+        "q-home-2",
+        "q-work-2",
+        "q-unexp-1",
+        "q-unexp-3",
+        "q-rp-11",
+        "q-rp-12",
+        "q-rp-13",
+        "q-sail-1"
+      ]
     }
   ]
 }
