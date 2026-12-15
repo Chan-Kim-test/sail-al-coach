@@ -1,0 +1,30 @@
+name: Weekly SAIL Content OTA Update
+
+on:
+  schedule:
+    # Every Monday at 09:00 KST (00:00 UTC)
+    - cron: '0 0 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-feed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate fresh SAIL questions & tips
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node scripts/weekly-feed-updater.mjs
+      - name: Commit updated OTA feed
+        run: |
+          git config user.name "SAIL Content Bot"
+          git config user.email "actions@github.com"
+          git add public/content/feed.json
+          git diff --cached --quiet || git commit -m "chore(feed): weekly SAIL questions & AL tips update"
+          git push

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SAIL AL 코치</string>
+    <string name="title_activity_main">SAIL AL 코치</string>
+    <string name="package_name">com.sailcoach.al</string>
+    <string name="custom_url_scheme">com.sailcoach.al</string>
+</resources>

@@ -1,0 +1,13 @@
+{
+  "appId": "com.sailcoach.al",
+  "appName": "SAIL AL 코치",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": true
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
