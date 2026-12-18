@@ -453,6 +453,7 @@ export default function PracticeView({
 
           {/* Live Recorder & STT Diagnostics */}
           <SpeechRecorderPanel
+            key={current.id}
             question={current}
             settings={settings}
             selectedCause={weaknessCauses?.[current.id] || ''}

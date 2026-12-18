@@ -243,6 +243,7 @@ export default function MockExamView({
         </section>
 
         <SpeechRecorderPanel
+          key={currentQ.id}
           question={currentQ}
           settings={settings}
           maxSeconds={120}

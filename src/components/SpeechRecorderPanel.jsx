@@ -9,18 +9,44 @@ import {
   Wand2,
 } from 'lucide-react';
 import { analyzeSpeech } from '../utils/speechAnalyzer';
-import { evaluateWithGemini } from '../utils/geminiService';
+import { evaluateWithGemini, transcribeAudioWithGemini } from '../utils/geminiService';
 import {
   SAIL_CAUSES,
   SAIL_CAUSE_MAP,
   suggestCauseFromAnalysis,
 } from '../utils/storage';
-import { speakEnglish } from '../utils/tts';
+import {
+  appendFinalTranscript,
+  getSttErrorInfo,
+  hasWebSpeechSupport,
+  isAndroidUserAgent,
+  loadSavedCaptureMode,
+  pickSupportedAudioMimeType,
+  saveCaptureMode,
+} from '../utils/sttHelper';
+import { speakEnglish, stopSpeaking } from '../utils/tts';
 
 function formatTime(sec) {
   const m = Math.floor(sec / 60);
   const s = sec % 60;
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function getSttStatusLabel(status) {
+  switch (status) {
+    case 'starting':
+      return '마이크 연결 중...';
+    case 'listening':
+      return '마이크 듣는 중 · 영어로 말씀해 주세요';
+    case 'hearing':
+      return '영어 음성 인식 중!';
+    case 'restarting':
+      return '다음 문장 대기 중...';
+    case 'error':
+      return '음성인식 오류';
+    default:
+      return '실시간 STT 작동 중';
+  }
 }
 
 export default function SpeechRecorderPanel({
@@ -33,96 +59,149 @@ export default function SpeechRecorderPanel({
   onSaveResult,
   onToast,
 }) {
+  const speechSupported = hasWebSpeechSupport();
+  const isAndroid = isAndroidUserAgent();
+  const initialCaptureMode = loadSavedCaptureMode(speechSupported);
+
+  const [captureMode, setCaptureMode] = useState(initialCaptureMode);
   const [isRecording, setIsRecording] = useState(false);
+  const [sttStatus, setSttStatus] = useState('idle');
   const [elapsed, setElapsed] = useState(0);
   const [transcript, setTranscript] = useState('');
   const [interimText, setInterimText] = useState('');
   const [audioUrl, setAudioUrl] = useState(null);
   const [volumePct, setVolumePct] = useState(0);
   const [longestSilence, setLongestSilence] = useState(0);
-  const [pauseCount, setPauseCount] = useState(0);
   const [sttNotice, setSttNotice] = useState('');
   const [analysis, setAnalysis] = useState(null);
   const [aiResult, setAiResult] = useState(null);
   const [isAiLoading, setIsAiLoading] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
 
+  const captureModeRef = useRef(initialCaptureMode);
   const recognitionRef = useRef(null);
   const mediaRecorderRef = useRef(null);
   const streamRef = useRef(null);
   const chunksRef = useRef([]);
   const timerRef = useRef(null);
+  const silenceTimerRef = useRef(null);
+  const sttRestartTimerRef = useRef(null);
   const audioCtxRef = useRef(null);
   const rafRef = useRef(null);
   const isRecordingRef = useRef(false);
+  const mountedRef = useRef(true);
 
-  // Silence tracking refs
+  // Silence & STT tracking refs
   const silenceStartRef = useRef(null);
   const longestSilenceRef = useRef(0);
   const pauseCountRef = useRef(0);
   const inPauseRef = useRef(false);
+  const isSpeechActiveRef = useRef(false);
+  const lastSpeechActivityRef = useRef(0);
+  const fatalSttErrorRef = useRef(false);
   const finalTranscriptRef = useRef('');
+  const interimTranscriptRef = useRef('');
   const elapsedRef = useRef(0);
+  const recordedDurationRef = useRef(0);
+  const audioBlobRef = useRef(null);
+  const audioMimeRef = useRef('audio/webm');
+  const audioUrlRef = useRef(null);
 
-  // Reset when question changes
-  useEffect(() => {
-    stopAll();
-    setElapsed(0);
-    elapsedRef.current = 0;
-    setTranscript('');
-    finalTranscriptRef.current = '';
-    setInterimText('');
-    if (audioUrl) URL.revokeObjectURL(audioUrl);
-    setAudioUrl(null);
-    setLongestSilence(0);
-    longestSilenceRef.current = 0;
-    setPauseCount(0);
-    pauseCountRef.current = 0;
-    setAnalysis(null);
-    setAiResult(null);
-    setSttNotice('');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [question?.id]);
-
-  useEffect(() => {
-    return () => {
-      stopAll();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const stopAll = () => {
-    isRecordingRef.current = false;
-    setIsRecording(false);
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
-    if (rafRef.current) {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    }
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.onend = null;
-        recognitionRef.current.stop();
-      } catch {}
-      recognitionRef.current = null;
-    }
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-      try {
-        mediaRecorderRef.current.stop();
-      } catch {}
-    }
+  const stopStreamAndAudioCtx = () => {
     if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current.getTracks().forEach((t) => {
+        try {
+          t.stop();
+        } catch {
+          // Ignore track stop errors
+        }
+      });
       streamRef.current = null;
     }
     if (audioCtxRef.current) {
       audioCtxRef.current.close().catch(() => {});
       audioCtxRef.current = null;
     }
-    setVolumePct(0);
   };
+
+  const stopAllResources = ({ discardAudio = false } = {}) => {
+    isRecordingRef.current = false;
+    isSpeechActiveRef.current = false;
+
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    if (silenceTimerRef.current) {
+      clearInterval(silenceTimerRef.current);
+      silenceTimerRef.current = null;
+    }
+    if (sttRestartTimerRef.current) {
+      clearTimeout(sttRestartTimerRef.current);
+      sttRestartTimerRef.current = null;
+    }
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+
+    if (recognitionRef.current) {
+      const rec = recognitionRef.current;
+      recognitionRef.current = null;
+      rec.onstart = null;
+      rec.onaudiostart = null;
+      rec.onspeechstart = null;
+      rec.onspeechend = null;
+      rec.onresult = null;
+      rec.onerror = null;
+      rec.onend = null;
+      try {
+        if (discardAudio && typeof rec.abort === 'function') {
+          rec.abort();
+        } else {
+          rec.stop();
+        }
+      } catch {
+        // Ignore stop errors when already inactive
+      }
+    }
+
+    const mr = mediaRecorderRef.current;
+    if (mr) {
+      mediaRecorderRef.current = null;
+      if (discardAudio) {
+        mr.ondataavailable = null;
+        mr.onstop = null;
+      }
+      if (mr.state !== 'inactive') {
+        try {
+          mr.stop();
+        } catch {
+          // Ignore MediaRecorder stop errors
+        }
+      } else {
+        stopStreamAndAudioCtx();
+      }
+      if (discardAudio) {
+        stopStreamAndAudioCtx();
+      }
+    } else {
+      stopStreamAndAudioCtx();
+    }
+  };
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      stopAllResources({ discardAudio: true });
+      if (audioUrlRef.current) {
+        URL.revokeObjectURL(audioUrlRef.current);
+        audioUrlRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const runLocalDiagnostics = (textOverride, durOverride) => {
     const text = (textOverride !== undefined ? textOverride : transcript).trim();
@@ -144,193 +223,507 @@ export default function SpeechRecorderPanel({
       topic: question?.topic || question?.category,
       date: new Date().toISOString().slice(0, 10),
       transcript: text,
-      audioUrl,
+      audioUrl: audioUrlRef.current,
       ...res,
     });
     return res;
   };
 
-  const startRecording = async () => {
+  const handleGeminiTranscribe = async (blobOverride, mimeOverride, durOverride) => {
+    const targetBlob = blobOverride || audioBlobRef.current;
+    const targetMime = mimeOverride || audioMimeRef.current || targetBlob?.type;
+    if (!targetBlob || targetBlob.size <= 0) {
+      onToast?.('먼저 음성을 녹음해 주세요.');
+      return;
+    }
+    if (!settings?.geminiApiKey?.trim()) {
+      onToast?.('AI·업데이트 탭에서 무료 Gemini API 키를 입력하면 녹음 음성을 자동 받아쓰기할 수 있어요.');
+      return;
+    }
+    setIsTranscribing(true);
+    setSttNotice('Gemini AI가 녹음 음성을 영어로 받아적는 중...');
+    try {
+      const res = await transcribeAudioWithGemini({
+        audioBlob: targetBlob,
+        mimeType: targetMime,
+        apiKey: settings.geminiApiKey,
+        model: settings.geminiModel,
+      });
+      if (!mountedRef.current) return;
+      if (res.transcript) {
+        finalTranscriptRef.current = res.transcript;
+        setTranscript(res.transcript);
+        setSttNotice('');
+        const dur =
+          durOverride !== undefined
+            ? durOverride
+            : recordedDurationRef.current || elapsedRef.current;
+        runLocalDiagnostics(res.transcript, dur);
+        onToast?.('Gemini AI 음성 받아쓰기 & 진단 완료!');
+      } else {
+        setSttNotice(res.noteKo || '녹음에서 영어 음성이 감지되지 않았습니다.');
+      }
+    } catch (err) {
+      if (!mountedRef.current) return;
+      const msg = err?.message || 'Gemini 음성 받아쓰기에 실패했습니다.';
+      setSttNotice(msg);
+      onToast?.(msg);
+    } finally {
+      if (mountedRef.current) {
+        setIsTranscribing(false);
+      }
+    }
+  };
+
+  const stopRecordingFlow = () => {
+    if (!isRecordingRef.current) return;
+    const activeMode = captureModeRef.current;
+    const dur = elapsedRef.current;
+    recordedDurationRef.current = dur;
+
+    if (activeMode === 'audio') {
+      isRecordingRef.current = false;
+      setIsRecording(false);
+      setVolumePct(0);
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      const mr = mediaRecorderRef.current;
+      if (mr && mr.state !== 'inactive') {
+        try {
+          mr.stop();
+        } catch {
+          stopStreamAndAudioCtx();
+        }
+      } else {
+        stopStreamAndAudioCtx();
+      }
+      return;
+    }
+
+    const finalText = appendFinalTranscript(
+      finalTranscriptRef.current,
+      interimTranscriptRef.current
+    );
+    stopAllResources({ discardAudio: false });
+    setIsRecording(false);
+    setSttStatus(fatalSttErrorRef.current ? 'error' : 'idle');
+    interimTranscriptRef.current = '';
+    setInterimText('');
+
+    if (finalText) {
+      finalTranscriptRef.current = finalText;
+      setTranscript(finalText);
+      runLocalDiagnostics(finalText, dur);
+    } else if (!fatalSttErrorRef.current) {
+      setSttNotice(
+        '인식된 영어 음성이 없습니다. Chrome 마이크 권한을 확인하고 마이크 가까이에서 영어로 말하거나, 위 "녹음 + AI 받아쓰기" 모드로 전환해 보세요.'
+      );
+    }
+  };
+
+  const startSttRecording = () => {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      stopAllResources({ discardAudio: true });
+      setIsRecording(false);
+      setSttStatus('error');
+      setSttNotice(
+        '이 브라우저는 실시간 STT를 지원하지 않습니다. 위 "녹음 + AI 받아쓰기" 모드를 사용해 주세요.'
+      );
+      return;
+    }
+
+    setSttStatus('starting');
+    silenceStartRef.current = Date.now();
+
+    const launchSpeechSession = () => {
+      if (!isRecordingRef.current || fatalSttErrorRef.current || !mountedRef.current) return;
+      const RecCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!RecCtor) return;
+
+      const rec = new RecCtor();
+      rec.lang = 'en-US';
+      rec.continuous = !isAndroid;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+
+      rec.onstart = () => {
+        if (!mountedRef.current || !isRecordingRef.current) return;
+        setSttStatus((prev) => (prev === 'hearing' ? prev : 'listening'));
+      };
+
+      rec.onaudiostart = () => {
+        if (!mountedRef.current || !isRecordingRef.current) return;
+        setSttStatus((prev) => (prev === 'hearing' ? prev : 'listening'));
+      };
+
+      rec.onspeechstart = () => {
+        isSpeechActiveRef.current = true;
+        lastSpeechActivityRef.current = Date.now();
+        silenceStartRef.current = null;
+        inPauseRef.current = false;
+        if (mountedRef.current) {
+          setSttStatus('hearing');
+        }
+      };
+
+      rec.onspeechend = () => {
+        isSpeechActiveRef.current = false;
+        if (!silenceStartRef.current) {
+          silenceStartRef.current = Date.now();
+        }
+        if (mountedRef.current && isRecordingRef.current) {
+          setSttStatus('listening');
+        }
+      };
+
+      rec.onresult = (event) => {
+        if (!mountedRef.current) return;
+        let interim = '';
+        let addedFinal = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const piece = event.results[i]?.[0]?.transcript || '';
+          if (event.results[i].isFinal) {
+            addedFinal = appendFinalTranscript(addedFinal, piece);
+          } else {
+            interim += piece;
+          }
+        }
+
+        lastSpeechActivityRef.current = Date.now();
+        silenceStartRef.current = null;
+        inPauseRef.current = false;
+        setSttStatus('hearing');
+        setSttNotice((prev) =>
+          prev && prev.includes('영어 음성이 감지되지 않았습니다') ? '' : prev
+        );
+
+        if (addedFinal) {
+          finalTranscriptRef.current = appendFinalTranscript(
+            finalTranscriptRef.current,
+            addedFinal
+          );
+          setTranscript(finalTranscriptRef.current);
+        }
+
+        const cleanInterim = interim.replace(/\s+/g, ' ').trim();
+        interimTranscriptRef.current = cleanInterim;
+        setInterimText(cleanInterim);
+      };
+
+      rec.onerror = (ev) => {
+        if (!mountedRef.current) return;
+        const info = getSttErrorInfo(ev?.error);
+        if (info.fatal) {
+          fatalSttErrorRef.current = true;
+          stopAllResources({ discardAudio: true });
+          setIsRecording(false);
+          setSttStatus('error');
+          setSttNotice(info.message);
+          return;
+        }
+        if (info.message) {
+          setSttNotice(info.message);
+        }
+      };
+
+      rec.onend = () => {
+        if (!mountedRef.current) return;
+        if (interimTranscriptRef.current) {
+          finalTranscriptRef.current = appendFinalTranscript(
+            finalTranscriptRef.current,
+            interimTranscriptRef.current
+          );
+          interimTranscriptRef.current = '';
+          setTranscript(finalTranscriptRef.current);
+          setInterimText('');
+        }
+
+        if (isRecordingRef.current && !fatalSttErrorRef.current) {
+          setSttStatus('restarting');
+          sttRestartTimerRef.current = setTimeout(() => {
+            if (isRecordingRef.current && !fatalSttErrorRef.current && mountedRef.current) {
+              launchSpeechSession();
+            }
+          }, isAndroid ? 220 : 120);
+        }
+      };
+
+      try {
+        rec.start();
+        recognitionRef.current = rec;
+      } catch {
+        fatalSttErrorRef.current = true;
+        stopAllResources({ discardAudio: true });
+        setIsRecording(false);
+        setSttStatus('error');
+        setSttNotice(
+          '실시간 STT를 시작하지 못했습니다. 위 "녹음 + AI 받아쓰기" 모드로 전환해서 사용해 주세요.'
+        );
+      }
+    };
+
+    // Start synchronously within click handler to preserve mobile Chrome user activation
+    launchSpeechSession();
+
+    silenceTimerRef.current = setInterval(() => {
+      if (!isRecordingRef.current || !mountedRef.current) return;
+      const now = Date.now();
+      const recentResult =
+        lastSpeechActivityRef.current > 0 && now - lastSpeechActivityRef.current <= 1800;
+      const speakingNow = isSpeechActiveRef.current && recentResult;
+
+      if (elapsedRef.current >= 1 && !speakingNow) {
+        if (!silenceStartRef.current) {
+          silenceStartRef.current = now;
+        }
+        const gapSec = (now - silenceStartRef.current) / 1000;
+        if (gapSec > longestSilenceRef.current) {
+          longestSilenceRef.current = gapSec;
+          setLongestSilence(Number(gapSec.toFixed(1)));
+        }
+        if (gapSec >= 2.5 && !inPauseRef.current) {
+          inPauseRef.current = true;
+          pauseCountRef.current += 1;
+        }
+      } else if (speakingNow) {
+        silenceStartRef.current = null;
+        inPauseRef.current = false;
+      }
+    }, 250);
+  };
+
+  const startAudioRecording = async () => {
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('이 브라우저는 오디오 녹음을 지원하지 않습니다.');
+      }
+
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        });
+      } catch {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      }
+
+      if (!isRecordingRef.current || !mountedRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      streamRef.current = stream;
+
+      chunksRef.current = [];
+      const preferredMime = pickSupportedAudioMimeType();
+      let mr;
+      if (preferredMime) {
+        try {
+          mr = new MediaRecorder(stream, {
+            mimeType: preferredMime,
+            audioBitsPerSecond: 32000,
+          });
+        } catch {
+          mr = new MediaRecorder(stream);
+        }
+      } else {
+        mr = new MediaRecorder(stream);
+      }
+
+      mr.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
+      };
+
+      mr.onstop = () => {
+        mediaRecorderRef.current = null;
+        stopStreamAndAudioCtx();
+        if (!mountedRef.current) return;
+
+        const actualMime =
+          mr.mimeType || preferredMime || chunksRef.current[0]?.type || 'audio/webm';
+        if (chunksRef.current.length > 0) {
+          const blob = new Blob(chunksRef.current, { type: actualMime });
+          audioBlobRef.current = blob;
+          audioMimeRef.current = actualMime;
+          if (audioUrlRef.current) {
+            URL.revokeObjectURL(audioUrlRef.current);
+          }
+          const url = URL.createObjectURL(blob);
+          audioUrlRef.current = url;
+          setAudioUrl(url);
+
+          if (settings?.geminiApiKey?.trim() && blob.size > 0) {
+            handleGeminiTranscribe(blob, actualMime, recordedDurationRef.current);
+          } else {
+            setSttNotice(
+              '녹음이 완료되었습니다. 다시 듣거나 아래 입력창에 텍스트를 적고 진단하세요. (AI·업데이트 탭에 무료 Gemini API 키를 넣으면 녹음 즉시 자동 받아쓰기가 실행됩니다.)'
+            );
+          }
+        } else {
+          setSttNotice('녹음된 오디오 데이터가 비어 있습니다. 마이크 상태를 확인해 주세요.');
+        }
+      };
+
+      mr.start(250);
+      mediaRecorderRef.current = mr;
+
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        const ctx = new AudioCtx();
+        audioCtxRef.current = ctx;
+        const src = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 512;
+        src.connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+
+        const tick = () => {
+          if (!isRecordingRef.current || !mountedRef.current) return;
+          analyser.getByteTimeDomainData(data);
+          let sum = 0;
+          for (let i = 0; i < data.length; i++) {
+            const v = (data[i] - 128) / 128;
+            sum += v * v;
+          }
+          const rms = Math.sqrt(sum / data.length);
+          const pct = Math.min(100, Math.round(rms * 420));
+          setVolumePct(pct);
+
+          const now = Date.now();
+          if (rms < 0.018) {
+            if (!silenceStartRef.current) silenceStartRef.current = now;
+            const gapSec = (now - silenceStartRef.current) / 1000;
+            if (gapSec > longestSilenceRef.current) {
+              longestSilenceRef.current = gapSec;
+              setLongestSilence(Number(gapSec.toFixed(1)));
+            }
+            if (gapSec >= 2.5 && !inPauseRef.current) {
+              inPauseRef.current = true;
+              pauseCountRef.current += 1;
+            }
+          } else {
+            silenceStartRef.current = null;
+            inPauseRef.current = false;
+          }
+          rafRef.current = requestAnimationFrame(tick);
+        };
+        rafRef.current = requestAnimationFrame(tick);
+      }
+    } catch {
+      if (!mountedRef.current) return;
+      stopAllResources({ discardAudio: true });
+      setIsRecording(false);
+      setSttStatus('error');
+      setSttNotice(
+        '마이크 권한을 얻을 수 없습니다. Chrome 사이트 설정에서 마이크를 허용하거나 아래 텍스트 창에 직접 입력해 주세요.'
+      );
+    }
+  };
+
+  const handleModeChange = (nextMode) => {
+    if (isRecording || isTranscribing) return;
+    if (nextMode === 'stt' && !speechSupported) {
+      onToast?.('이 브라우저에서는 실시간 STT가 지원되지 않아 녹음 + AI 받아쓰기 모드를 사용해 주세요.');
+      return;
+    }
+    const saved = saveCaptureMode(nextMode);
+    captureModeRef.current = saved;
+    setCaptureMode(saved);
+    setSttNotice('');
+    setSttStatus('idle');
+  };
+
+  const startRecording = () => {
+    if (isRecordingRef.current || isTranscribing) return;
+    stopSpeaking();
+
     setSttNotice('');
     setAnalysis(null);
     setAiResult(null);
     setElapsed(0);
     elapsedRef.current = 0;
+    recordedDurationRef.current = 0;
     setTranscript('');
     finalTranscriptRef.current = '';
     setInterimText('');
+    interimTranscriptRef.current = '';
     longestSilenceRef.current = 0;
     pauseCountRef.current = 0;
     setLongestSilence(0);
-    setPauseCount(0);
+    setVolumePct(0);
     silenceStartRef.current = Date.now();
     inPauseRef.current = false;
+    isSpeechActiveRef.current = false;
+    lastSpeechActivityRef.current = 0;
+    fatalSttErrorRef.current = false;
 
-    if (audioUrl) {
-      URL.revokeObjectURL(audioUrl);
-      setAudioUrl(null);
+    audioBlobRef.current = null;
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
     }
+    setAudioUrl(null);
 
     isRecordingRef.current = true;
     setIsRecording(true);
 
-    // 1. Timer up to maxSeconds (default 2:00)
     timerRef.current = setInterval(() => {
       elapsedRef.current += 1;
       setElapsed(elapsedRef.current);
       if (elapsedRef.current >= maxSeconds) {
-        handleStopRecording();
+        stopRecordingFlow();
       }
     }, 1000);
 
-    // 2. Audio recording + RMS silence tracker
-    try {
-      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        streamRef.current = stream;
-
-        chunksRef.current = [];
-        const mr = new MediaRecorder(stream);
-        mr.ondataavailable = (e) => {
-          if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
-        };
-        mr.onstop = () => {
-          if (chunksRef.current.length > 0) {
-            const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
-            const url = URL.createObjectURL(blob);
-            setAudioUrl(url);
-          }
-        };
-        mr.start();
-        mediaRecorderRef.current = mr;
-
-        // AudioContext for volume + silence detection
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx) {
-          const ctx = new AudioCtx();
-          audioCtxRef.current = ctx;
-          const src = ctx.createMediaStreamSource(stream);
-          const analyser = ctx.createAnalyser();
-          analyser.fftSize = 512;
-          src.connect(analyser);
-          const data = new Uint8Array(analyser.frequencyBinCount);
-
-          const tick = () => {
-            if (!isRecordingRef.current) return;
-            analyser.getByteTimeDomainData(data);
-            let sum = 0;
-            for (let i = 0; i < data.length; i++) {
-              const v = (data[i] - 128) / 128;
-              sum += v * v;
-            }
-            const rms = Math.sqrt(sum / data.length);
-            const pct = Math.min(100, Math.round(rms * 420));
-            setVolumePct(pct);
-
-            const now = Date.now();
-            if (rms < 0.018) {
-              if (!silenceStartRef.current) silenceStartRef.current = now;
-              const gapSec = (now - silenceStartRef.current) / 1000;
-              if (gapSec > longestSilenceRef.current) {
-                longestSilenceRef.current = gapSec;
-                setLongestSilence(Number(gapSec.toFixed(1)));
-              }
-              if (gapSec >= 2.5 && !inPauseRef.current) {
-                inPauseRef.current = true;
-                pauseCountRef.current += 1;
-                setPauseCount(pauseCountRef.current);
-              }
-            } else {
-              silenceStartRef.current = null;
-              inPauseRef.current = false;
-            }
-            rafRef.current = requestAnimationFrame(tick);
-          };
-          rafRef.current = requestAnimationFrame(tick);
-        }
-      }
-    } catch {
-      setSttNotice('마이크 권한을 얻을 수 없습니다. 아래 텍스트 창에 직접 입력하거나 샘플 채점으로 테스트할 수 있어요.');
-    }
-
-    // 3. Web Speech API STT (Chrome / Android WebView)
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SpeechRec) {
-      try {
-        const rec = new SpeechRec();
-        rec.lang = 'en-US';
-        rec.continuous = true;
-        rec.interimResults = true;
-
-        rec.onresult = (event) => {
-          let interim = '';
-          let addedFinal = '';
-          for (let i = event.resultIndex; i < event.results.length; i++) {
-            const piece = event.results[i][0].transcript;
-            if (event.results[i].isFinal) {
-              addedFinal += `${piece.trim()} `;
-            } else {
-              interim += piece;
-            }
-          }
-          if (addedFinal) {
-            finalTranscriptRef.current = `${finalTranscriptRef.current}${addedFinal}`.trim() + ' ';
-            setTranscript(finalTranscriptRef.current.trim());
-          }
-          setInterimText(interim);
-        };
-
-        rec.onerror = (ev) => {
-          if (ev.error === 'not-allowed') {
-            setSttNotice('마이크 권한이 거부되었습니다. 안드로이드 설정에서 마이크를 허용해 주세요.');
-          }
-        };
-
-        rec.onend = () => {
-          // Auto-restart STT on Android Chrome if user is still recording
-          if (isRecordingRef.current) {
-            try {
-              rec.start();
-            } catch {}
-          }
-        };
-
-        rec.start();
-        recognitionRef.current = rec;
-      } catch {
-        setSttNotice('이 브라우저는 실시간 STT를 지원하지 않아 녹음/텍스트 입력 모드로 동작합니다.');
-      }
+    if (captureModeRef.current === 'stt') {
+      startSttRecording();
     } else {
-      setSttNotice('실시간 음성인식(STT)은 안드로이드 Chrome 또는 APK 환경에서 자동 활성화됩니다. 지금도 텍스트 입력으로 즉시 진단할 수 있어요.');
+      setSttStatus('idle');
+      startAudioRecording();
     }
   };
 
   const handleStopRecording = () => {
-    const finalText = `${finalTranscriptRef.current} ${interimText}`.trim();
-    const dur = elapsedRef.current;
-    stopAll();
-    setInterimText('');
-    if (finalText) {
-      setTranscript(finalText);
-      runLocalDiagnostics(finalText, dur);
-    }
+    stopRecordingFlow();
   };
 
   const handleReset = () => {
-    stopAll();
+    if (isTranscribing) return;
+    stopAllResources({ discardAudio: true });
+    setIsRecording(false);
+    setSttStatus('idle');
+    setVolumePct(0);
     setElapsed(0);
     elapsedRef.current = 0;
+    recordedDurationRef.current = 0;
     setTranscript('');
     finalTranscriptRef.current = '';
     setInterimText('');
-    if (audioUrl) URL.revokeObjectURL(audioUrl);
+    interimTranscriptRef.current = '';
+    audioBlobRef.current = null;
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
     setAudioUrl(null);
     setLongestSilence(0);
     longestSilenceRef.current = 0;
-    setPauseCount(0);
     pauseCountRef.current = 0;
+    inPauseRef.current = false;
+    fatalSttErrorRef.current = false;
     setAnalysis(null);
     setAiResult(null);
+    setSttNotice('');
   };
 
   const handleGeminiGrade = async () => {
@@ -364,13 +757,51 @@ export default function SpeechRecorderPanel({
   return (
     <div className="stack-md">
       <div className={`recorder-box ${isRecording ? 'recording' : ''}`}>
+        {/* Capture Mode Switcher */}
+        <div className="recorder-mode-row" role="tablist" aria-label="음성 인식 모드">
+          <button
+            id="btn-mode-stt"
+            type="button"
+            role="tab"
+            aria-selected={captureMode === 'stt'}
+            className={`recorder-mode-btn ${captureMode === 'stt' ? 'active' : ''}`}
+            disabled={isRecording || isTranscribing || !speechSupported}
+            onClick={() => handleModeChange('stt')}
+          >
+            실시간 STT
+          </button>
+          <button
+            id="btn-mode-audio"
+            type="button"
+            role="tab"
+            aria-selected={captureMode === 'audio'}
+            className={`recorder-mode-btn ${captureMode === 'audio' ? 'active' : ''}`}
+            disabled={isRecording || isTranscribing}
+            onClick={() => handleModeChange('audio')}
+          >
+            녹음 + AI 받아쓰기
+          </button>
+        </div>
+
+        <div className="recorder-mode-hint">
+          {captureMode === 'stt'
+            ? isAndroid
+              ? '마이크를 실시간 영어 인식에만 단독 연결합니다 (안드로이드 마이크 충돌 방지 · 오디오 파일은 남지 않음).'
+              : '말하는 즉시 실시간으로 영어 문장을 받아적고 WPM·침묵을 진단합니다.'
+            : settings?.geminiApiKey?.trim()
+              ? '내 목소리를 녹음해 다시 듣고, 종료 즉시 Gemini AI가 영어로 정확히 받아적어 진단합니다.'
+              : '내 목소리를 녹음해 끝음·시제를 다시 들을 수 있습니다. (AI 받아쓰기는 Gemini API 키 등록 시 자동 실행)'}
+        </div>
+
         <div className="timer-row">
           <div>
             <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 4 }}>
               {isRecording ? (
                 <span>
                   <span className="live-dot" />
-                  녹음 & STT 인식 중 (2분 제한)
+                  {captureMode === 'stt'
+                    ? '실시간 STT 인식 중 (2분 제한)'
+                    : '음성 녹음 중 (2분 제한)'}
                 </span>
               ) : (
                 '답변 녹음 & AI STT 진단'
@@ -390,10 +821,11 @@ export default function SpeechRecorderPanel({
                 id="btn-start-record"
                 type="button"
                 className="btn btn-accent"
+                disabled={isTranscribing}
                 onClick={startRecording}
               >
                 <Mic size={17} />
-                녹음 시작
+                {captureMode === 'stt' ? 'STT 시작' : '녹음 시작'}
               </button>
             ) : (
               <button
@@ -411,6 +843,7 @@ export default function SpeechRecorderPanel({
                 type="button"
                 className="icon-chip-btn"
                 title="초기화"
+                disabled={isTranscribing}
                 onClick={handleReset}
               >
                 <RotateCcw size={16} />
@@ -419,12 +852,22 @@ export default function SpeechRecorderPanel({
           </div>
         </div>
 
-        {/* 2-minute progress + live volume/silence */}
+        {/* 2-minute progress + live status */}
         <div className="progress-track">
           <div className="progress-fill" style={{ width: `${timePct}%` }} />
         </div>
 
-        {isRecording && (
+        {isRecording && captureMode === 'stt' && (
+          <div className="stt-status-bar">
+            <span className="stt-status-left">
+              <span className={`stt-status-dot ${sttStatus === 'hearing' ? 'hearing' : ''}`} />
+              {getSttStatusLabel(sttStatus)}
+            </span>
+            <span className="mono-num">최장 침묵 {longestSilence}s</span>
+          </div>
+        )}
+
+        {isRecording && captureMode === 'audio' && (
           <div className="volume-bar-wrap">
             <span>입력 음량</span>
             <div className="volume-meter">
@@ -436,11 +879,21 @@ export default function SpeechRecorderPanel({
 
         {sttNotice && <div className="alert-box alert-warning" style={{ fontSize: 12 }}>{sttNotice}</div>}
 
-        {/* Audio Playback */}
+        {/* Audio Playback & Gemini Transcription */}
         {audioUrl && !isRecording && (
-          <div className="stack-sm" style={{ gap: 4 }}>
+          <div className="stack-sm" style={{ gap: 6 }}>
             <span className="field-label">내 녹음 다시 듣기 (끝음·시제 확인)</span>
             <audio controls src={audioUrl} />
+            <button
+              id="btn-gemini-transcribe"
+              type="button"
+              className="btn btn-secondary btn-sm"
+              disabled={isTranscribing}
+              onClick={() => handleGeminiTranscribe()}
+            >
+              <Sparkles size={14} color="#D96831" />
+              {isTranscribing ? 'Gemini 음성 받아쓰는 중...' : 'Gemini AI로 음성 받아쓰기'}
+            </button>
           </div>
         )}
 
@@ -455,8 +908,10 @@ export default function SpeechRecorderPanel({
                 type="button"
                 className="btn btn-secondary btn-sm"
                 style={{ fontSize: 11.5, padding: '4px 9px' }}
+                disabled={isTranscribing}
                 onClick={() => {
                   setTranscript(question.sampleAL);
+                  finalTranscriptRef.current = question.sampleAL;
                   elapsedRef.current = 72;
                   setElapsed(72);
                   longestSilenceRef.current = 1.4;
@@ -470,10 +925,13 @@ export default function SpeechRecorderPanel({
           <textarea
             id="stt-transcript-input"
             className="transcript-area"
-            placeholder="녹음 버튼을 눌러 영어로 말하면 여기에 AI가 인식한 텍스트가 실시간으로 적힙니다. (마이크 없이 직접 입력해 진단해 볼 수도 있어요)"
+            placeholder="위 버튼을 눌러 영어로 말하면 여기에 AI가 인식한 텍스트가 적힙니다. (마이크 없이 직접 입력해 진단해 볼 수도 있어요)"
             value={isRecording ? liveText : transcript}
             readOnly={isRecording}
-            onChange={(e) => setTranscript(e.target.value)}
+            onChange={(e) => {
+              finalTranscriptRef.current = e.target.value;
+              setTranscript(e.target.value);
+            }}
           />
         </div>
 
@@ -483,6 +941,7 @@ export default function SpeechRecorderPanel({
               id="btn-run-diagnostics"
               type="button"
               className="btn btn-primary"
+              disabled={isTranscribing}
               onClick={() => runLocalDiagnostics()}
             >
               <CheckCircle2 size={16} />
@@ -493,7 +952,7 @@ export default function SpeechRecorderPanel({
               type="button"
               className="btn btn-outline"
               onClick={handleGeminiGrade}
-              disabled={isAiLoading}
+              disabled={isAiLoading || isTranscribing}
             >
               <Sparkles size={16} color="#D96831" />
               {isAiLoading ? 'AI 채점 중...' : 'Gemini AL 교정'}

@@ -2,6 +2,7 @@
  * Remote OTA Feed Sync & Google Gemini API Integration for SAIL AL Coach.
  */
 import { normalizeGeminiModel } from './storage';
+import { normalizeAudioMimeType } from './sttHelper';
 
 export async function fetchLocalFeed() {
   const res = await fetch('./content/feed.json', { cache: 'no-cache' });
@@ -45,7 +46,13 @@ function extractJsonBlock(text) {
   return JSON.parse(raw.slice(start, end + 1));
 }
 
-async function callGemini({ apiKey, model = 'gemini-3.5-flash-lite', prompt }) {
+async function callGemini({
+  apiKey,
+  model = 'gemini-3.5-flash-lite',
+  prompt,
+  extraParts = [],
+  temperature = 0.4,
+}) {
   if (!apiKey || !apiKey.trim()) {
     throw new Error('Gemini API 키를 먼저 설정 탭에 입력해 주세요.');
   }
@@ -58,9 +65,9 @@ async function callGemini({ apiKey, model = 'gemini-3.5-flash-lite', prompt }) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
+      contents: [{ parts: [{ text: prompt }, ...extraParts] }],
       generationConfig: {
-        temperature: 0.4,
+        temperature,
         responseMimeType: 'application/json',
       },
     }),
@@ -149,3 +156,68 @@ export async function generateSailQuestionWithGemini({ category, customTopic, ap
     createdAt: new Date().toISOString().slice(0, 10),
   };
 }
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      const commaIdx = result.indexOf(',');
+      resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+    };
+    reader.onerror = () => reject(new Error('녹음 오디오 데이터를 읽지 못했습니다.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+export async function transcribeAudioWithGemini({ audioBlob, mimeType, apiKey, model }) {
+  if (!apiKey || !apiKey.trim()) {
+    throw new Error('Gemini API 키를 먼저 AI·업데이트 탭에 입력해 주세요.');
+  }
+  if (!audioBlob || audioBlob.size <= 0) {
+    throw new Error('변환할 녹음 음성이 없습니다.');
+  }
+  if (audioBlob.size > 15 * 1024 * 1024) {
+    throw new Error('녹음 파일 용량이 너무 큽니다(최대 15MB).');
+  }
+
+  const cleanMime = normalizeAudioMimeType(mimeType || audioBlob.type);
+  const base64Data = await blobToBase64(audioBlob);
+
+  const prompt = `You are a strict verbatim English speech-to-text transcriber for a Samsung SAIL speaking exam diagnostic tool.
+Listen carefully to the attached audio recording and transcribe every spoken English word verbatim.
+
+Rules:
+- Do NOT silently fix grammar mistakes, verb tense endings (-ed, -s), plural endings, or missing articles; write exactly what was spoken.
+- Preserve spoken English discourse markers and fillers (e.g., "to be honest", "let me think", "actually", "you know", "how should I put this").
+- If there is no intelligible English speech (only silence or background noise), set "detectedSpeech" to false, "transcript" to "", and provide a brief helpful Korean explanation in "noteKo".
+- Respond ONLY with valid JSON matching this schema:
+{
+  "transcript": "verbatim English transcript or empty string",
+  "detectedSpeech": true,
+  "noteKo": "brief Korean note if unclear/silent, otherwise empty string"
+}`;
+
+  const res = await callGemini({
+    apiKey,
+    model,
+    prompt,
+    temperature: 0.1,
+    extraParts: [
+      {
+        inlineData: {
+          mimeType: cleanMime,
+          data: base64Data,
+        },
+      },
+    ],
+  });
+
+  const transcript = String(res?.transcript || '').trim();
+  return {
+    transcript,
+    detectedSpeech: Boolean(res?.detectedSpeech ?? transcript),
+    noteKo: String(res?.noteKo || ''),
+  };
+}
+
