@@ -1,0 +1,1188 @@
+{
+  "version": "2026.12.15",
+  "updatedAt": "2026-12-15",
+  "changelog": [
+    {
+      "version": "2026.12.15",
+      "date": "2026-12-15",
+      "highlights": [
+        "비암기·느린 화자의 AL 달성을 위한 신규 업무 및 일상 실전 연습문제 2문항",
+        "[롤플레이] 사내 구내식당 및 카페 운영 시간 변경 문의 실전 문제 & 키워드 3개 추가",
+        "[SAIL 시사·업무] AI 기반 번역 및 요약 툴 도입에 따른 업무 효율화 실전 문제 & 키워드 3개 추가"
+      ]
+    },
+    {
+      "version": "2026.12.15-v2",
+      "date": "2026-12-15",
+      "highlights": [
+        "가이드 탭에 '내 맞춤 SAIL 서베이 12개 선택 표(1~7번)' 추가",
+        "콘서트·공연장·집 앞 공원·카페 맞춤 연습문제 7문항(콘서트 3콤보 + 공원·카페 + 콘서트 롤플레이 11·12·13번) 수록",
+        "내 서베이 맞춤 AL 집중 모의고사 세트 최상단 추가"
+      ]
+    },
+    {
+      "version": "2026.12.15",
+      "date": "2026-12-15",
+      "highlights": [
+        "SAIL 시험 개요 및 OPIc vs SAIL 핵심 비교표 수록",
+        "IH→NH 급락 방지 AI 채점 체크리스트 추가",
+        "느린 화자·비암기형 전용 4단 뼈대 & 시간 벌기 필러 20선 탑재",
+        "실전 연습문제 18문항 및 모의고사 4세트 추가"
+      ]
+    }
+  ],
+  "guide": {
+    "overview": {
+      "title": "SAIL (Samsung AI Language Test)란?",
+      "summary": "삼성 임직원을 대상으로 도입된 AI 기반 사내 영어 말하기 평가입니다. 기존 OPIc과 동일한 ACTFL 등급 체계(NL~AL, 상위 단계 확장 시 토론형)를 사용하지만, AI가 음성을 직접 텍스트로 인식(STT)하고 문맥·정확도·유창성을 자동 평가합니다.",
+      "notice": "사내 시험 특성상 세부 문항 수·응시료·유효기간·진급 인정 기준은 소속 계열사의 최신 사내 공지를 함께 확인해 주세요.",
+      "comparison": [
+        {
+          "item": "응시 대상",
+          "opic": "누구나 응시 가능한 공인 시험",
+          "sail": "삼성 임직원 전용 사내 영어 평가"
+        },
+        {
+          "item": "출제 방식",
+          "opic": "서베이 + 난이도 기반 인터뷰형",
+          "sail": "서베이 + 난이도(1~5단계), 상위 단계 시사·토론 확장"
+        },
+        {
+          "item": "채점 방식",
+          "opic": "기존 원어민 평가 → 2026.10 영어 AI 자동 채점 전환",
+          "sail": "AI 음성인식(STT) + 문맥·문법·유창성 자동 채점"
+        },
+        {
+          "item": "등급 체계",
+          "opic": "ACTFL (NL ~ AL)",
+          "sail": "ACTFL (NL ~ AL, 상위 단계 OPI급 확장 평가)"
+        },
+        {
+          "item": "장점 / 특징",
+          "opic": "대외 공인 성적 활용 가능",
+          "sail": "빠른 결과 확인, 사내 응시 부담 완화, 실무·이슈 대응력 중시"
+        }
+      ]
+    },
+    "nhTraps": [
+      {
+        "id": "trap-memorized",
+        "title": "통암기 스크립트 & 기계적 패턴 반복",
+        "risk": "치명적 (NH 급락 1순위)",
+        "detail": "AI는 질문과 무관하게 암기한 답변을 그대로 읊거나, 매 문항 똑같은 인트로·만능 문장을 복붙하는 패턴을 매우 잘 탐지합니다.",
+        "fix": "통암기를 못 하는 성향이 오히려 무기입니다. '키워드 3개 + 4단 뼈대'로 질문 단어를 받아쳐서 내 말로 조립하세요."
+      },
+      {
+        "id": "trap-stt",
+        "title": "뭉개진 발음 & 문장 끝 흐리기 (STT 오인식)",
+        "risk": "높음",
+        "detail": "빨리 말하려다 발음이 뭉개지거나 문장 끝(과거형 -ed, 복수 -s)을 작게 말하면 AI 음성인식이 엉뚱한 단어로 받아적어 문법·내용 점수가 동시에 깎입니다.",
+        "fix": "말이 느린 장점을 살려 또박또박 발음하고, 동사의 과거형(-ed)과 주어·동사 끝음을 분명하게 닫아주세요."
+      },
+      {
+        "id": "trap-silence",
+        "title": "5초 이상의 긴 침묵 & 잦은 말 끊김",
+        "risk": "높음",
+        "detail": "생각이 안 나서 '음...' 하고 5초 이상 멈추면 AI는 발화 유창성이 무너졌다고 판단합니다.",
+        "fix": "머리가 하얘질 때 자동 반사로 튀어나오는 '시간 벌기 필러' 5개만 입에 붙여 침묵을 2초 이내로 줄이세요."
+      },
+      {
+        "id": "trap-offtopic",
+        "title": "질문 의도 이탈 (Off-topic)",
+        "risk": "높음",
+        "detail": "질문이 '최근 변화'를 물었는데 '단순 묘사'만 하거나, '문제 해결'을 물었는데 불평만 늘어놓으면 AL에 절대 도달할 수 없습니다.",
+        "fix": "첫 문장에서 반드시 질문의 핵심 단어를 그대로 받아 Direct Answer(결론)로 시작하세요."
+      }
+    ],
+    "slowSpeakerBlueprint": {
+      "headline": "느린 화자 · 비암기형 전용 IH → AL 4단 공식",
+      "subline": "원어민처럼 빨리 말할 필요 없습니다. 분당 75~110단어(WPM)로 끊기지 않고, 4단 문단과 시제 정확도만 지키면 AL이 열립니다.",
+      "steps": [
+        {
+          "step": "1. Direct Answer (결론 · 10초)",
+          "purpose": "질문 의도 100% 적중 신고",
+          "tip": "필러 1개 + 질문 핵심어를 바꿔서 내 결론을 먼저 던집니다.",
+          "example": "Well, off the top of my head, I'd say the biggest change in my neighborhood is..."
+        },
+        {
+          "step": "2. Core Reason (이유/배경 · 25초)",
+          "purpose": "IH(단문 나열) → AL(논리 연결) 도약 구간",
+          "tip": "because / since / which means 같은 연결어로 이유를 2~3문장 붙입니다.",
+          "example": "The main reason is that a lot of young families moved in recently, which means..."
+        },
+        {
+          "step": "3. Real Episode (내 실제 경험 · 45초)",
+          "purpose": "통암기 의심 제거 + 과거 시제 실력 증명",
+          "tip": "지어내지 말고 진짜 겪은 작은 일 1개를 '언제-무슨 일-느낌' 순서로 과거 시제로 말합니다.",
+          "example": "Actually, just last weekend, I went to... and I was honestly surprised because..."
+        },
+        {
+          "step": "4. Wrap-up (마무리 · 10초)",
+          "purpose": "문단 완결성(Paragraph Closure) 확보",
+          "tip": "So overall / All in all로 깔끔하게 닫아 AI에게 문단 종료 신호를 줍니다.",
+          "example": "So overall, even though it's a bit busier now, I think it's been a really positive shift."
+        }
+      ]
+    },
+    "surveyTable": [
+      {
+        "part": "1. 일 경험",
+        "rule": "단일 선택",
+        "picks": "일 경험 없음 (또는 업무 영어가 편하면 사업/회사)",
+        "why": "직무 전문어 부담 없이 일상·취미로 집중",
+        "count": "1개"
+      },
+      {
+        "part": "2. 학생 여부",
+        "rule": "단일 선택",
+        "picks": "아니오 → 수강 후 5년 이상 지남",
+        "why": "학교·강의 관련 질문 완전 차단",
+        "count": "1개"
+      },
+      {
+        "part": "3. 거주 형태",
+        "rule": "단일 선택",
+        "picks": "개인 주택/아파트 (실제 본인 상황 그대로)",
+        "why": "집·동네·고장 에피소드 자연 발화",
+        "count": "1개"
+      },
+      {
+        "part": "4. 여가 활동",
+        "rule": "2개 이상",
+        "picks": "콘서트 보기, 공연 보기, 영화 보기, 공원 가기, 카페/커피전문점 가기",
+        "why": "공연장 1곳으로 콘서트+공연 커버, 집 앞 동네로 공원+카페 커버",
+        "count": "5개"
+      },
+      {
+        "part": "5. 취미·관심사",
+        "rule": "1개 이상",
+        "picks": "음악 감상하기",
+        "why": "콘서트 보기와 좋아하는 가수·플레이리스트 100% 연동",
+        "count": "1개"
+      },
+      {
+        "part": "6. 운동",
+        "rule": "1개 이상",
+        "picks": "걷기, 조깅, 운동을 전혀 하지 않음",
+        "why": "걷기=집 앞 공원 산책 연결 + '운동 안 함'으로 카운트만 안전하게 채움",
+        "count": "3개"
+      },
+      {
+        "part": "7. 휴가·출장",
+        "rule": "1개 이상",
+        "picks": "집에서 보내는 휴가, 국내 여행, 해외 여행",
+        "why": "출장 제외! 집 휴가=음악·카페, 여행=실제 여행지 1~2곳 과거 시제 활용",
+        "count": "3개"
+      }
+    ],
+    "surveyTips": [
+      {
+        "topic": "난이도 선택 (AL 목표 = 무조건 3단계)",
+        "recommendation": "SAIL 3단계(= 기존 OPIc 5~6) 선택 필수! 4~5단계는 기준 미달 시 평가 불가 위험",
+        "detail": "사내 1등급(AL) 취득이 목표라면 3단계가 가장 안전하고 확실합니다. 4~5단계(AM/AH/S 도전)는 토론 주제 5개 중 3개를 추가 선택해야 하며, 최소 등급(IH/AL) 미달 시 평가 불가 처리될 수 있습니다."
+      },
+      {
+        "topic": "서베이 선택 개수 규칙 (1~3번 각 1개 + 4~7번 합계 딱 12개)",
+        "recommendation": "여가(2개+) + 취미(1개+) + 운동(1개+) + 휴가(1개+) = 정확히 12개만 선택!",
+        "detail": "12개를 넘겨 고르면 출제 범위만 넓어집니다. 실제 시험은 선택 주제 3묶음 + 돌발 2묶음으로 출제되므로, 12개를 딱 맞추고 서로 이야기가 겹치는 주제로 묶는 것이 비암기 전략의 핵심입니다."
+      },
+      {
+        "topic": "내 맞춤 12개 확정 조합 (콘서트·공원·카페 중심)",
+        "recommendation": "여가5(콘서트·공연·영화·공원·카페) + 취미1(음악감상) + 운동3(걷기·조깅·운동안함) + 휴가3(집휴가·국내·해외여행)",
+        "detail": "① [콘서트+공연+음악감상]은 좋아하는 가수·공연장 1곳으로 3개 주제를 동시 커버! ② [집 앞 공원+걷기+카페]는 우리 동네 산책 루틴 1개로 커버! ③ [운동을 전혀 하지 않음]은 12개 카운트를 채우면서 출제 부담을 줄이는 꿀 항목입니다."
+      },
+      {
+        "topic": "IH → AL 마지막 체크 3가지",
+        "recommendation": "① 과거형 -ed 발음 챙기기 ② 3인칭 단수/복수 수 일치 ③ 한 답변당 최소 65초~110초 문단 유지",
+        "detail": "OPIc IH에서 계속 멈췄던 분들의 80%는 어휘 부족이 아니라 '과거 얘기하다 현재형으로 바뀌는 시제 오류'와 '갑자기 끝나는 짧은 답변' 때문입니다."
+      }
+    ]
+  },
+  "fillers": [
+    {
+      "id": "f1",
+      "category": "생각 시간 벌기 (첫 마디)",
+      "english": "That's a really interesting question. Let me think for a second.",
+      "korean": "정말 흥미로운 질문이네요. 잠깐 생각해 볼게요.",
+      "usage": "질문 끝나자마자 침묵을 막는 1번 필러 (3~4초 확보)",
+      "pace": "천천히 또박또박"
+    },
+    {
+      "id": "f2",
+      "category": "생각 시간 벌기 (첫 마디)",
+      "english": "Well, off the top of my head, the first thing that comes to mind is...",
+      "korean": "음, 지금 당장 떠오르는 첫 번째는요...",
+      "usage": "스크립트 없이 즉흥으로 답하는 자연스러운 AL 인상 부여",
+      "pace": "부드럽게 이어서"
+    },
+    {
+      "id": "f3",
+      "category": "생각 시간 벌기 (첫 마디)",
+      "english": "To be completely honest, I haven't thought about this in a while, but...",
+      "korean": "솔직히 이건 한동안 생각을 안 해봤는데...",
+      "usage": "돌발 질문이나 난감한 시사 질문이 나왔을 때 최고의 방어막",
+      "pace": "차분하게"
+    },
+    {
+      "id": "f4",
+      "category": "생각 시간 벌기 (첫 마디)",
+      "english": "If I had to pick just one, I'd probably go with...",
+      "korean": "딱 하나만 골라야 한다면, 아마 이걸 고를 것 같아요...",
+      "usage": "좋아하는 장소/사람/기억을 묻는 질문에서 범위를 좁혀줌",
+      "pace": "여유 있게"
+    },
+    {
+      "id": "f5",
+      "category": "중간에 막혔을 때 (침묵 방지)",
+      "english": "How should I put this... basically, what I mean is...",
+      "korean": "이걸 어떻게 표현하면 좋을까... 그러니까 제 말은...",
+      "usage": "영어 단어가 순간 기억 안 날 때 침묵 대신 돌려서 말하기",
+      "pace": "생각하는 어조로"
+    },
+    {
+      "id": "f6",
+      "category": "중간에 막혔을 때 (침묵 방지)",
+      "english": "Wait, let me rephrase that so it makes more sense.",
+      "korean": "잠깐, 더 이해하기 쉽게 다시 말씀드릴게요.",
+      "usage": "문법이나 시제가 꼬였을 때 자가 수정(Self-correction) → AL 가산점!",
+      "pace": "자연스럽게"
+    },
+    {
+      "id": "f7",
+      "category": "중간에 막혔을 때 (침묵 방지)",
+      "english": "Now that I think about it, there's actually another detail.",
+      "korean": "지금 다시 생각해 보니, 사실 디테일이 하나 더 있네요.",
+      "usage": "답변이 50초 만에 끝날 것 같을 때 자연스럽게 20초 추가",
+      "pace": "반가운 톤으로"
+    },
+    {
+      "id": "f8",
+      "category": "중간에 막혔을 때 (침묵 방지)",
+      "english": "It's kind of hard to explain in a single word, so let me give you an example.",
+      "korean": "한 단어로 설명하긴 좀 어려워서, 예를 하나 들어드릴게요.",
+      "usage": "어려운 단어가 안 떠오를 때 바로 내 경험(에피소드)으로 넘어가기",
+      "pace": "천천히"
+    },
+    {
+      "id": "f9",
+      "category": "이유·논리 연결 (IH→AL 핵심)",
+      "english": "The main reason I feel this way is that...",
+      "korean": "제가 이렇게 느끼는 주된 이유는 ... 때문입니다.",
+      "usage": "결론 뒤에 이유 문단을 여는 깔끔한 연결어",
+      "pace": "강조하며"
+    },
+    {
+      "id": "f10",
+      "category": "이유·논리 연결 (IH→AL 핵심)",
+      "english": "On top of that, what really stands out to me is...",
+      "korean": "게다가, 저에게 정말 눈에 띄는 점은...",
+      "usage": "and / also만 반복하는 IH 습관을 탈피하는 고급 연결 표현",
+      "pace": "분명하게"
+    },
+    {
+      "id": "f11",
+      "category": "이유·논리 연결 (IH→AL 핵심)",
+      "english": "Compared to a few years ago, things have changed quite a bit.",
+      "korean": "몇 년 전과 비교하면, 상황이 꽤 많이 바뀌었어요.",
+      "usage": "비교/변화 문제에서 과거와 현재 시제를 자연스럽게 대비",
+      "pace": "차분하게"
+    },
+    {
+      "id": "f12",
+      "category": "이유·논리 연결 (IH→AL 핵심)",
+      "english": "On the one hand... but on the other hand...",
+      "korean": "한편으로는... 하지만 다른 한편으로는...",
+      "usage": "찬반/시사/업무 의견 문제에서 양면성을 보여주는 AL 필살기",
+      "pace": "리듬감 있게"
+    },
+    {
+      "id": "f13",
+      "category": "내 경험 꺼내기 (스토리텔링)",
+      "english": "Actually, a specific moment that really stuck with me happened last year.",
+      "korean": "사실, 제 기억에 정말 오래 남은 구체적인 순간이 작년에 있었어요.",
+      "usage": "과거 시제 에피소드로 진입하는 안전한 신호탄",
+      "pace": "스토리 시작하듯"
+    },
+    {
+      "id": "f14",
+      "category": "내 경험 꺼내기 (스토리텔링)",
+      "english": "At first, I thought it would be fine, but it turned out that...",
+      "korean": "처음엔 괜찮을 줄 알았는데, 알고 보니...",
+      "usage": "반전(Complication)을 넣어 AL 스토리 밀도를 높이는 표현",
+      "pace": "감정을 담아"
+    },
+    {
+      "id": "f15",
+      "category": "내 경험 꺼내기 (스토리텔링)",
+      "english": "Looking back, I'm really glad that I handled it that way.",
+      "korean": "돌이켜보면, 그때 그렇게 대처해서 정말 다행이에요.",
+      "usage": "과거 경험을 현재의 깨달음으로 연결 (시제 전환 능력 어필)",
+      "pace": "따뜻하게"
+    },
+    {
+      "id": "f16",
+      "category": "롤플레이 & 문제 해결",
+      "english": "Hi, I'm calling because I ran into a bit of a situation with...",
+      "korean": "안녕하세요, ... 관련해서 문제가 좀 생겨서 전화드렸어요.",
+      "usage": "롤플레이 12번(문제 해결) 시작 만능 문장",
+      "pace": "정중하고 또박또박"
+    },
+    {
+      "id": "f17",
+      "category": "롤플레이 & 문제 해결",
+      "english": "Would it be possible to reschedule, or is there another option you'd recommend?",
+      "korean": "일정을 다시 잡을 수 있을까요, 아니면 추천해 주실 다른 대안이 있나요?",
+      "usage": "대안 2~3개를 정중하게 제시/문의하는 AL 롤플레이 핵심 표현",
+      "pace": "끝을 살짝 올려서"
+    },
+    {
+      "id": "f18",
+      "category": "롤플레이 & 문제 해결",
+      "english": "I really appreciate your help. Please let me know what works best for you.",
+      "korean": "도와주셔서 정말 감사합니다. 편하신 방법을 알려주세요.",
+      "usage": "롤플레이를 자연스럽고 예의 있게 닫는 마무리",
+      "pace": "밝게"
+    },
+    {
+      "id": "f19",
+      "category": "깔끔한 마무리 (문단 닫기)",
+      "english": "So overall, that's why it still means a lot to me today.",
+      "korean": "그래서 전반적으로, 그것이 오늘날까지도 저에게 큰 의미가 있는 이유예요.",
+      "usage": "갑자기 뚝 끊기지 않고 문단을 완결짓는 마무리",
+      "pace": "안정적으로 닫기"
+    },
+    {
+      "id": "f20",
+      "category": "깔끔한 마무리 (문단 닫기)",
+      "english": "All in all, it wasn't perfect, but it taught me a valuable lesson.",
+      "korean": "전체적으로 완벽하진 않았지만, 값진 교훈을 줬어요.",
+      "usage": "문제 경험/실수/돌발 질문 마무리 만능 문장",
+      "pace": "차분하게"
+    }
+  ],
+  "frames": [
+    {
+      "id": "fr-describe",
+      "title": "묘사형 (장소·사람·물건)",
+      "trigger": "Describe / Tell me about...",
+      "structure": [
+        "한 줄 인상(결론)",
+        "위치·외관 핵심 2가지",
+        "거기서 내가 주로 하는 행동",
+        "최근 다녀온 짧은 기억 + 마무리"
+      ],
+      "tenseRule": "현재 시제 중심 → 마지막 기억 1~2문장만 과거 시제 전환",
+      "boosters": [
+        "What I love most about it is...",
+        "Whenever I go there, I tend to...",
+        "Just recently, I stopped by and..."
+      ]
+    },
+    {
+      "id": "fr-routine",
+      "title": "루틴/습관형 (평소 어떻게 하나요?)",
+      "trigger": "What do you usually do / Walk me through...",
+      "structure": [
+        "빈도/전반적 습관",
+        "시간 순서 3단계 (First → Then → Finally)",
+        "예외 상황 (When I'm busy...)",
+        "이 루틴이 좋은 이유"
+      ],
+      "tenseRule": "현재 시제 일관 유지 + 빈도 부사(usually, tend to) 활용",
+      "boosters": [
+        "On a typical weekday...",
+        "Depending on my workload...",
+        "That routine helps me recharge."
+      ]
+    },
+    {
+      "id": "fr-past-story",
+      "title": "과거 경험/기억에 남는 일 (AL 핵심!)",
+      "trigger": "Tell me about a memorable time / What happened...",
+      "structure": [
+        "언제·어디서·누구와 (배경)",
+        "예상치 못한 사건/문제 발생",
+        "내가 대처한 과정",
+        "결과 + 지금 돌아본 느낌"
+      ],
+      "tenseRule": "배경·사건·대처는 100% 과거 시제(-ed/불규칙), 마지막 소감만 현재 시제!",
+      "boosters": [
+        "It happened about a year ago when...",
+        "Out of nowhere, ...",
+        "Looking back, I realized that..."
+      ]
+    },
+    {
+      "id": "fr-compare",
+      "title": "과거 vs 현재 비교·변화형",
+      "trigger": "How has ... changed / Compare the past and now",
+      "structure": [
+        "큰 변화 한 줄 요약",
+        "예전에는 어땠는지 (used to + 동사원형)",
+        "지금은 어떻게 달라졌는지 (현재완료/현재)",
+        "앞으로의 전망 또는 내 생각"
+      ],
+      "tenseRule": "used to(과거) → has become / now(현재) 시제 대비가 AL의 핵심 점수원!",
+      "boosters": [
+        "Back then, people used to...",
+        "Nowadays, however, ...",
+        "Overall, I'd say the change has been mostly positive."
+      ]
+    },
+    {
+      "id": "fr-roleplay-ask",
+      "title": "롤플레이 11번 (정보 질문하기)",
+      "trigger": "Ask 3~4 questions about...",
+      "structure": [
+        "상황 설명 인사 (Hi, I'm calling to...)",
+        "기본 정보 질문 1 (일정/가격)",
+        "조건·옵션 질문 2 (할인/주차/변경)",
+        "디테일 확인 질문 3 + 감사 인사"
+      ],
+      "tenseRule": "의문문 어순 정확도! (Could you tell me if... / Do I need to...)",
+      "boosters": [
+        "I was wondering if you could tell me...",
+        "Also, just to double-check, ...",
+        "Thanks so much for the info!"
+      ]
+    },
+    {
+      "id": "fr-roleplay-solve",
+      "title": "롤플레이 12번 (돌발 문제 해결)",
+      "trigger": "Explain the problem and offer 2~3 alternatives",
+      "structure": [
+        "사과/상황 공유 (I'm really sorry, but...)",
+        "문제 원인 1~2문장",
+        "대안 1 제안 + 대안 2 제안",
+        "상대 의견 묻기 & 마무리"
+      ],
+      "tenseRule": "상황(과거/현재완료) + 대안(could/would/can) 자연스럽게 연결",
+      "boosters": [
+        "I ran into an unexpected issue...",
+        "First, we could..., or alternatively, ...",
+        "Which option sounds better to you?"
+      ]
+    },
+    {
+      "id": "fr-issue",
+      "title": "시사·사회·업무 토론형 (SAIL 고난도)",
+      "trigger": "What is your opinion on / Pros and cons / Challenges in...",
+      "structure": [
+        "내 입장 명확히 (균형 있게)",
+        "찬성/긍정 측면 + 근거",
+        "우려/부정 측면 + 실제 사례",
+        "현실적 해결 방향 또는 결론"
+      ],
+      "tenseRule": "현재·조동사(should, might, can) + 연결어(On the one hand / However / Therefore)",
+      "boosters": [
+        "From my perspective, ...",
+        "On the one hand, ... On the other hand, ...",
+        "To strike a balance, I think we need to..."
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "category": "롤플레이",
+      "topic": "사내 구내식당 및 카페 운영 시간 변경 문의",
+      "difficulty": "Level 3 (AL 핵심)",
+      "prompt": "Our company is changing the operating hours of the cafeteria and the ground-floor coffee shop next week. Ask the person in charge 2 or 3 questions to get the exact schedule and details.",
+      "koreanIntent": "변경되는 구내식당 및 카페 운영 시간에 대해 담당자에게 구체적인 일정을 묻고 확인하는 롤플레이 질문",
+      "targetTense": "present",
+      "targetSeconds": 95,
+      "keywords": [
+        "operating hours (운영 시간)",
+        "cafeteria (구내식당)",
+        "schedule change (일정 변경)"
+      ],
+      "skeleton": [
+        "인사 및 변경 사항 언급: I heard the cafeteria hours are changing.",
+        "첫 번째 질문 (시간 문의): Could you tell me the exact opening and closing times?",
+        "두 번째 질문 (예외 문의): Does this apply to weekends as well?",
+        "마무리: Thank you for your help."
+      ],
+      "sampleAL": "Hi, I heard that the operating hours of our office cafeteria and the first-floor coffee shop are changing starting next week. Could you please tell me the exact opening and closing times for both? Also, I was wondering if this new schedule applies to weekends or only weekdays, because I often work late on Thursdays. Lastly, will the mobile ordering app be updated automatically? Thanks for your help.",
+      "id": "ota-20261215-1",
+      "addedAt": "2026-12-15"
+    },
+    {
+      "category": "SAIL 시사·업무",
+      "topic": "AI 기반 번역 및 요약 툴 도입에 따른 업무 효율화",
+      "difficulty": "Level 4 (SAIL 토론형)",
+      "prompt": "Many companies are adopting AI-based translation and meeting summary tools. How has this technology changed your daily work routine, and what are its pros and cons?",
+      "koreanIntent": "업무 내 AI 툴 도입이 가져온 일상의 변화와 장단점을 논리적으로 설명 (현재 시제 중심)",
+      "targetTense": "present",
+      "targetSeconds": 95,
+      "keywords": [
+        "meeting summary (회의 요약)",
+        "efficiency (효율성)",
+        "accuracy (정확도)"
+      ],
+      "skeleton": [
+        "결론: AI tools have greatly improved my daily work efficiency.",
+        "이유 (장점): They quickly summarize long emails and meeting notes.",
+        "단점/주의점: However, sometimes they lack accuracy, so manual checking is still needed.",
+        "마무리: Overall, they are useful assistants for routine tasks."
+      ],
+      "sampleAL": "To be honest, adopting AI-based translation and meeting summary tools has made a huge difference in my daily work. First of all, it saves me a lot of time because I no longer have to write long meeting minutes from scratch. I can just review the AI-generated notes. However, there are some downsides. Sometimes the AI misinterprets technical terms or nuances, so I always have to double-check the text manually. Overall, while it is not perfect, it greatly boosts our team's productivity.",
+      "id": "ota-20261215-2",
+      "addedAt": "2026-12-15"
+    },
+    {
+      "id": "q-concert-1",
+      "category": "내 맞춤 (공연장·공원·카페)",
+      "topic": "콘서트 공연장 묘사",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-describe",
+      "prompt": "You mentioned that you enjoy going to concerts. Tell me about a concert venue you visit often. What does it look like, and what makes the atmosphere so special?",
+      "koreanIntent": "자주 가는 콘서트 공연장 묘사 + 현장 분위기가 특별한 이유 (현재 시제 중심, 시각·청각 디테일 2가지)",
+      "targetTense": "present",
+      "targetSeconds": 95,
+      "keywords": [
+        "great acoustics & big screens (음향·대형 스크린)",
+        "glowing light sticks (응원봉 물결)",
+        "electric live energy (현장 떼창·에너지)"
+      ],
+      "skeleton": [
+        "결론: Well, I really love going to live concerts, and the venue I visit most often is...",
+        "묘사: It's a huge indoor arena with impressive lighting, giant LED screens, and surprisingly clear acoustics.",
+        "특별한 이유: What makes the atmosphere truly unforgettable is seeing thousands of light sticks glowing together while everyone sings along.",
+        "마무리: So overall, even if getting tickets is exhausting, stepping inside that hall always feels worth it."
+      ],
+      "sampleAL": "Well, going to live concerts is honestly my favorite way to recharge, and the venue I go to most often is a large indoor arena in Seoul. Inside, it has steep tiered seating so you can still get a decent view from the upper rows, along with massive LED screens and really crisp acoustics. What makes the atmosphere truly special is the moment the lights go down and thousands of fans turn on their light sticks all at once. Hearing the whole crowd sing along in unison gives me chills every single time. So overall, even though booking tickets is super competitive, nothing beats that live energy."
+    },
+    {
+      "id": "q-concert-2",
+      "category": "내 맞춤 (공연장·공원·카페)",
+      "topic": "콘서트 루틴 & 음악 취향 변화",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-compare",
+      "prompt": "What do you usually do before and after going to a concert? Also, has your taste in music or concerts changed compared to a few years ago?",
+      "koreanIntent": "공연 전후 루틴(카페·산책 연계 가능!) + 예전 vs 요즘 음악/공연 취향 변화 (used to ↔ nowadays 시제 대비)",
+      "targetTense": "mixed",
+      "targetSeconds": 100,
+      "keywords": [
+        "grab coffee nearby before show (공연 전 근처 카페)",
+        "used to prefer loud pop (예전엔 신나는 곡)",
+        "now enjoy calm live vocals (요즘은 라이브 보컬·밴드)"
+      ],
+      "skeleton": [
+        "전후 루틴: Usually, I arrive at the venue about an hour early, grab an iced coffee at a nearby cafe, and listen to the artist's setlist to get hyped.",
+        "공연 후: After the show, I like walking slowly to the subway while replaying my favorite moments in my head.",
+        "과거 vs 현재: Compared to a few years ago, I used to mostly listen to upbeat pop songs, whereas nowadays I really appreciate live bands and heartfelt vocals.",
+        "마무리: Overall, my concert routine has become a full-day treat for myself."
+      ],
+      "sampleAL": "On concert days, I have a pretty set routine that makes the whole day feel special. Before the show, I usually arrive about an hour early, grab a quick coffee at a cafe near the venue, and pick up a small souvenir or check the setlist. Afterward, I love taking a slow walk toward the subway while the encore songs are still echoing in my head. As for my taste in music, it has definitely shifted over the years. Back in college, I used to go mainly for loud, upbeat pop performances, whereas nowadays I'm much more drawn to live bands and artists with warm, emotional vocals. All in all, concerts have become my ultimate stress reliever."
+    },
+    {
+      "id": "q-concert-3",
+      "category": "내 맞춤 (공연장·공원·카페)",
+      "topic": "기억에 남는 콘서트 (과거 경험)",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-past-story",
+      "prompt": "Tell me about the most memorable concert you have ever been to. When was it, who did you go with, and did anything unexpected happen?",
+      "koreanIntent": "가장 기억에 남는 콘서트 경험 (100% 과거 시제 유지 + 티켓팅/날씨/깜짝 앵콜 같은 예상 밖 반전 넣기!)",
+      "targetTense": "past",
+      "targetSeconds": 105,
+      "keywords": [
+        "struggled to get tickets (치열한 티켓팅 성공)",
+        "unexpected surprise encore (예상 밖 앵콜·게스트)",
+        "felt completely recharged (스트레스 완벽 해소)"
+      ],
+      "skeleton": [
+        "배경(과거): Actually, the most unforgettable concert I went to happened about a year ago.",
+        "과정(과거): At first, the tickets sold out in seconds, so I thought I missed my chance, but I kept refreshing and miraculously grabbed a canceled seat.",
+        "반전(과거): During the show, the singer came down right into the aisle near my section and sang an unplanned encore song.",
+        "마무리(현재): Looking back, I was exhausted that week, and that night completely lifted my spirits."
+      ],
+      "sampleAL": "Actually, the most memorable concert I ever attended happened last autumn. I had been waiting years to see one of my favorite artists live, and at first, the tickets sold out within a minute. I was super disappointed, but I checked the booking site late at night and miraculously caught a single canceled seat. When the day finally arrived, I went by myself, which felt a little awkward at first. However, the moment the band started playing, I completely forgot about everything else. The best surprise was when the singer walked right through the aisle near my section during the encore and sang an acoustic song without a microphone. Looking back, that night gave me so much positive energy for months."
+    },
+    {
+      "id": "q-park-1",
+      "category": "내 맞춤 (공연장·공원·카페)",
+      "topic": "집 앞 공원 산책 + 단골 카페",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-describe",
+      "prompt": "Tell me about the park near your home. What does it look like, what do you usually do there, and do you have a favorite spot nearby afterward?",
+      "koreanIntent": "집 앞 공원 묘사 + 산책(걷기) 루틴 + 단골 카페까지 한 번에 연결! (공원·걷기·카페 3개 서베이 만능 방어)",
+      "targetTense": "present",
+      "targetSeconds": 95,
+      "keywords": [
+        "tree-lined walking path (나무 산책로)",
+        "listen to concert playlist (콘서트 플레이리스트 들으며 걷기)",
+        "stop by cozy neighborhood cafe (단골 카페 들러 마무리)"
+      ],
+      "skeleton": [
+        "결론: Right in front of my home, there's a lovely neighborhood park that I walk through almost every week.",
+        "묘사: It isn't massive, but it has a clean tree-lined walking path, wooden benches, and lots of neighbors walking their dogs.",
+        "루틴+연결: Usually, I put on my earbuds, listen to my favorite concert playlist, and take a slow 30-minute walk. Right after that, I almost always stop by my favorite cozy cafe across the street for an iced Americano.",
+        "마무리: So overall, that simple park-and-cafe combo is my favorite weekend ritual."
+      ],
+      "sampleAL": "Right in front of my home, there is a peaceful neighborhood park that I visit at least two or three times a week. It's not a huge tourist park, which is actually why I love it—it has a clean tree-lined walking trail, plenty of benches, and a calm local vibe. Whenever I have free time on weekends, I put on my earbuds, play my favorite concert tracks, and take a slow thirty-minute walk just to clear my head. And right after my walk, I almost always drop by a quiet neighborhood cafe near the park exit to grab a coffee and read for a bit. Overall, that simple park-and-cafe routine keeps me grounded."
+    },
+    {
+      "id": "q-concert-rp11",
+      "category": "내 맞춤 (공연장·공원·카페)",
+      "topic": "콘서트 예매·공연장 문의 (롤플레이 11)",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-roleplay-ask",
+      "prompt": "You want to attend an upcoming concert at a venue you haven't visited before. Call the ticket office and ask 3 to 4 questions about tickets, seating, and venue facilities.",
+      "koreanIntent": "콘서트 롤플레이 11번: 좌석·입장 시간·물품보관함/주차·취소 규정 등 의문문 3~4개 깔끔하게 질문하기",
+      "targetTense": "present",
+      "targetSeconds": 80,
+      "keywords": [
+        "doors open time & seating view (입장 시간·좌석 시야)",
+        "lockers or parking (보관함·주차 여부)",
+        "ticket pickup / refund policy (현장 수령·환불 규정)"
+      ],
+      "skeleton": [
+        "인사: Hi, I'm calling because I'm planning to book tickets for next month's concert, and it's my first time visiting your venue.",
+        "질문1: First, could you tell me what time the doors open and whether the second-floor seats have an unobstructed view?",
+        "질문2: Also, are there lockers available for bags, and is parking easy to find near the hall?",
+        "질문3+마무리: Lastly, what is your refund policy if my schedule changes? Thanks so much for your help!"
+      ],
+      "sampleAL": "Hi there, I'm calling because I'd like to book tickets for the upcoming concert next month, and since I've never been to your venue before, I have a few quick questions. First, could you tell me what time the doors open before the show starts, and whether the second-floor balcony seats have a clear view of the stage? Also, I'm planning to come straight from work, so I was wondering if there are storage lockers inside for my backpack. Lastly, if an urgent schedule comes up, what's the deadline for getting a full refund? I really appreciate your help!"
+    },
+    {
+      "id": "q-concert-rp12",
+      "category": "내 맞춤 (공연장·공원·카페)",
+      "topic": "콘서트 못 가게 됨 · 대안 제시 (롤플레이 12)",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-roleplay-solve",
+      "prompt": "You and your friend bought tickets together for a concert this Friday night, but you suddenly can't make it. Leave a message explaining what happened and offering 2 or 3 alternatives.",
+      "koreanIntent": "콘서트 롤플레이 12번: 진심 사과 + 불가피한 사유 + 현실적 대안 2~3개(표 양도/환불/주말 카페·식사 대접) 제시!",
+      "targetTense": "mixed",
+      "targetSeconds": 90,
+      "keywords": [
+        "urgent work / family matter (갑작스런 업무·집안일)",
+        "transfer my ticket to another friend (다른 친구에게 양도)",
+        "refund or treat dinner/cafe next weekend (환불 또는 다음 주말 내가 대접)"
+      ],
+      "skeleton": [
+        "사과: Hey, I'm honestly so sorry to drop this on you right before Friday's concert.",
+        "이유: An urgent issue just came up at work, and there's no way I can make it to the venue on time.",
+        "대안1·2: First, if you have another friend who wants to go, I'm totally happy to transfer my ticket to them for free. Alternatively, if you'd rather not go alone, I can cancel both tickets and cover the cancellation fee myself, and treat you to coffee and dinner this weekend.",
+        "마무리: Please let me know which option sounds better to you—I feel really bad about this!"
+      ],
+      "sampleAL": "Hey! I'm honestly so sorry to tell you this at the last minute, especially since we've been looking forward to Friday's concert for months. An urgent deadline just came up at work, and I have to stay late, so there's no way I can make it to the venue in time. I feel terrible about letting you down, so here are a couple of options. First, if you know another friend who loves this artist, please feel free to take them—I'll transfer my ticket right away at no cost. Or, if you'd rather not go without me, I can cancel both tickets, cover the cancellation fee myself, and treat you to a nice dinner and coffee at that cafe near my park this Sunday. Let me know what works best for you!"
+    },
+    {
+      "id": "q-concert-rp13",
+      "category": "내 맞춤 (공연장·공원·카페)",
+      "topic": "공연·약속 차질 경험 (롤플레이 13)",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-past-story",
+      "prompt": "Have you ever experienced a problem with tickets, transportation, or schedules on the day of a concert or event? Tell me what happened and how you resolved it.",
+      "koreanIntent": "콘서트 롤플레이 13번 연계 경험: 공연 당일 티켓/교통/일정 돌발 문제 극복 (100% 과거 시제 유지!)",
+      "targetTense": "past",
+      "targetSeconds": 95,
+      "keywords": [
+        "heavy traffic / delayed train (교통 체증·지연)",
+        "almost missed opening song (오프닝 놓칠 뻔)",
+        "switched to subway & ran (지하철 환승해 해결)"
+      ],
+      "skeleton": [
+        "배경(과거): Actually, a stressful situation happened on the day of a concert I went to last summer.",
+        "사건(과거): It started raining heavily, so the bus I took got stuck in terrible traffic thirty minutes before the show.",
+        "해결(과거): I got off right away, transferred to the subway, and sprinted from the station to the hall, barely making it to my seat just as the lights went down.",
+        "마무리(현재): Looking back, I was completely out of breath, so now I always arrive an hour early and relax at a nearby cafe first."
+      ],
+      "sampleAL": "Actually, a pretty stressful thing happened on the day of a concert I went to last summer. I left home thinking I had plenty of time, but a sudden rainstorm hit, and the bus I was riding got completely stuck in traffic. With only twenty minutes left before the opening song, I started panicking because I didn't want to miss the beginning. I quickly got off the bus, ran to the nearest subway station, and sprinted all the way from the exit to the concert hall. I barely made it to my seat right as the lights went dark. Looking back, I was totally out of breath, so ever since then, I always take the subway and arrive an hour early to relax at a cafe near the venue."
+    },
+    {
+      "id": "q-home-1",
+      "category": "일상 콤보",
+      "topic": "집 / 동네",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-describe",
+      "prompt": "Tell me about the neighborhood where you currently live. What does it look like, and what do you like most about living there?",
+      "koreanIntent": "현재 사는 동네 묘사 + 가장 마음에 드는 점 설명 (현재 시제 중심, 구체적 장소 1~2곳 언급)",
+      "targetTense": "present",
+      "targetSeconds": 90,
+      "keywords": [
+        "quiet residential area (조용한 주거지)",
+        "walking trail / park (산책로·공원)",
+        "convenient transit (편리한 교통)"
+      ],
+      "skeleton": [
+        "결론: I live in a pretty quiet, family-friendly neighborhood in...",
+        "묘사: There is a small park nearby and plenty of cafes within walking distance.",
+        "내 경험: On weekends, I usually take a slow walk there to clear my head.",
+        "마무리: So overall, it's a really comfortable place to unwind after work."
+      ],
+      "sampleAL": "Well, I currently live in a fairly quiet residential neighborhood just outside the busy downtown area. What I like most about it is the balance between nature and convenience. There's a small walking trail along a stream right behind my apartment, and at the same time, grocery stores and bus stops are only a five-minute walk away. Actually, after a long day at work, I often grab a coffee and stroll along that path just to clear my head. So overall, even though it's not the trendiest area in town, it feels genuinely peaceful and livable."
+    },
+    {
+      "id": "q-home-2",
+      "category": "일상 콤보",
+      "topic": "집 / 동네",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-compare",
+      "prompt": "How has your neighborhood changed over the past few years? Are you happy with those changes?",
+      "koreanIntent": "동네의 과거 vs 현재 변화 비교 + 내 평가 (used to 과거 시제 ↔ has become 현재완료 대비가 AL 핵심!)",
+      "targetTense": "mixed",
+      "targetSeconds": 95,
+      "keywords": [
+        "used to be quiet (예전엔 조용했음)",
+        "new cafes & apartments (새 카페·아파트)",
+        "more convenient but crowded (편해졌지만 붐빔)"
+      ],
+      "skeleton": [
+        "결론: Compared to a few years ago, my neighborhood has changed quite a bit.",
+        "과거: Back then, there used to be mostly small local shops and empty lots.",
+        "현재+경험: Nowadays, a lot of modern cafes and new apartment complexes have opened up. Just last week...",
+        "마무리: On the whole, it's a bit busier on weekends, but I'm happy with how convenient it's become."
+      ],
+      "sampleAL": "That's an interesting question. Compared to about five years ago, my neighborhood has changed quite a bit. Back then, it used to be a very sleepy area with only a few old local restaurants and small convenience stores. Nowadays, however, several new apartment complexes have been built, and a bunch of trendy bakeries and coffee shops have opened up along the main street. Honestly, parking has become a little tighter on weekends, which can be frustrating. Still, I don't have to travel far just to meet friends anymore, so overall I'd say the changes have been mostly positive."
+    },
+    {
+      "id": "q-home-3",
+      "category": "일상 콤보",
+      "topic": "집 / 동네",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-past-story",
+      "prompt": "Tell me about a memorable event or an unexpected problem you experienced in your home or neighborhood. What happened and how did you deal with it?",
+      "koreanIntent": "집/동네에서 겪은 기억에 남는 일 또는 돌발 문제 (과거 시제 일관성 + 문제 발생→해결 과정)",
+      "targetTense": "past",
+      "targetSeconds": 100,
+      "keywords": [
+        "power outage / water leak (정전·누수·고장)",
+        "panicked at first (처음엔 당황)",
+        "called management office (관리사무소 연락해 해결)"
+      ],
+      "skeleton": [
+        "배경(과거): Actually, a memorable issue happened in my apartment last winter.",
+        "사건(과거): Out of nowhere, the heating stopped working on one of the coldest nights of the year.",
+        "대처(과거): At first I tried restarting the boiler, but it didn't work, so I called the maintenance office...",
+        "마무리(현재 전환): Looking back, it was freezing that night, but now I always check the boiler before winter starts."
+      ],
+      "sampleAL": "Actually, an unexpected problem that really stuck with me happened in my apartment last winter. One evening, out of nowhere, my heating system completely stopped working on one of the coldest nights of the year. At first, I thought it was just a minor glitch, so I turned the boiler off and on a couple of times, but the error code kept flashing. I ended up calling the building maintenance office, and they sent a technician over the next morning. That night, I layered up with two sweaters and used a small space heater to get through. Looking back, it was pretty stressful in the moment, but it taught me to inspect my appliances before the cold season hits."
+    },
+    {
+      "id": "q-work-1",
+      "category": "업무 / 직장",
+      "topic": "회사 생활",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-routine",
+      "prompt": "Tell me about your typical workday from the time you arrive at the office until you head home. What part of the day is the busiest for you?",
+      "koreanIntent": "평소 출근~퇴근 루틴을 시간순으로 설명 + 가장 바쁜 시간대와 이유",
+      "targetTense": "present",
+      "targetSeconds": 90,
+      "keywords": [
+        "check emails & priorities (메일·우선순위 확인)",
+        "team sync meetings (팀 미팅)",
+        "focus time in afternoon (오후 집중 업무)"
+      ],
+      "skeleton": [
+        "결론: On a typical weekday, my schedule is pretty structured, and the morning is definitely the busiest.",
+        "순서: First, I get in around 8:30 and review my emails and daily priorities. Then I usually have a quick team sync.",
+        "상세: After lunch, I try to block off time for deep focus work, though urgent requests pop up sometimes.",
+        "마무리: So overall, keeping the morning organized helps me leave on time."
+      ],
+      "sampleAL": "On a typical weekday, I usually get to the office around 8:30 and grab a quick cup of coffee before checking my emails. The busiest part of my day is definitely the morning, because that's when most of our team sync meetings and urgent updates happen. I try to list my top three priorities right away so I don't get overwhelmed. After lunch, things slow down a little bit, which gives me time to focus on actual project work and documentation. Of course, unexpected issues pop up from time to time, but generally keeping my morning organized helps me wrap up cleanly around six."
+    },
+    {
+      "id": "q-work-2",
+      "category": "업무 / 직장",
+      "topic": "회사 생활",
+      "difficulty": "Level 3~4 (SAIL 빈출)",
+      "frameId": "fr-past-story",
+      "prompt": "Tell me about a challenging project or mistake you faced at work. How did you handle the situation, and what did you learn from it?",
+      "koreanIntent": "SAIL 사내 시험 빈출! 업무상 어려움/실수 극복 경험 (과거 시제 + 원인→대응→배운 점)",
+      "targetTense": "past",
+      "targetSeconds": 105,
+      "keywords": [
+        "tight deadline / miscommunication (촉박한 마감·소통 오해)",
+        "shared early with team (팀에 빠르게 공유)",
+        "double-check checklist (체크리스트 도입)"
+      ],
+      "skeleton": [
+        "배경(과거): A challenging moment that comes to mind happened about six months ago during a tight project deadline.",
+        "문제(과거): There was a small miscommunication between two teams about the final specifications.",
+        "해결(과거): Instead of trying to hide it, I immediately set up a short call with both sides and reorganized the schedule.",
+        "교훈(현재): All in all, it was exhausting, but it taught me how crucial early communication is."
+      ],
+      "sampleAL": "Well, a challenging situation that immediately comes to mind happened about six months ago when my team was preparing for a major quarterly review. A few days before the deadline, I realized there had been a miscommunication with another department regarding the data format we needed. At first, I felt really anxious because we were already short on time. Instead of panicking, I called a quick alignment meeting, explained the gap clearly, and split the remaining tasks with a colleague. We had to stay late for two evenings, but we managed to submit everything accurately on time. Looking back, it was tough, but it really reinforced the habit of confirming requirements in writing early on."
+    },
+    {
+      "id": "q-travel-1",
+      "category": "일상 콤보",
+      "topic": "여행 / 출장",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-past-story",
+      "prompt": "Tell me about a trip you took recently, either for vacation or business. Where did you go, what did you do, and was there anything unexpected?",
+      "koreanIntent": "최근 여행/출장 경험 + 예상 밖 에피소드 (과거 시제 유지 훈련)",
+      "targetTense": "past",
+      "targetSeconds": 95,
+      "keywords": [
+        "Jeju / Japan / business trip (장소)",
+        "local food & scenery (음식·풍경)",
+        "sudden rain / flight delay (갑작스런 비·지연)"
+      ],
+      "skeleton": [
+        "결론(과거): The most recent trip I took was a short getaway to ... a few months ago.",
+        "활동(과거): I mainly wanted to relax, so I visited a few local spots and tried great food.",
+        "돌발(과거): One unexpected thing was that it suddenly poured rain on the second day, so we switched to an indoor museum.",
+        "마무리: Surprisingly, that backup plan turned out to be the highlight of the trip."
+      ],
+      "sampleAL": "The most recent trip I took was a three-day getaway to Jeju Island with my family last autumn. Since I had been pretty burned out from work, my main goal was simply to slow down, drive along the coast, and enjoy local seafood. One unexpected thing happened on the second afternoon when a sudden rainstorm forced us to cancel our outdoor hike. Instead of wasting the day in the hotel, we looked up a small local tea museum nearby and spent hours there tasting different teas. Surprisingly, that unplanned stop ended up being my favorite part of the whole trip."
+    },
+    {
+      "id": "q-cafe-1",
+      "category": "일상 콤보",
+      "topic": "카페 / 휴식",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-describe",
+      "prompt": "Do you have a favorite cafe or spot where you like to relax? Describe the atmosphere and explain why you keep going back there.",
+      "koreanIntent": "단골 카페/휴식 장소 묘사 + 자주 가는 이유 2가지",
+      "targetTense": "present",
+      "targetSeconds": 85,
+      "keywords": [
+        "cozy wooden interior (아늑한 분위기)",
+        "not too noisy (적당한 소음)",
+        "good iced Americano / seating (커피·좌석)"
+      ],
+      "skeleton": [
+        "결론: Yes, there's a small neighborhood cafe about ten minutes from my house that I go to almost every weekend.",
+        "분위기: It has warm wooden tables, big windows, and soft background jazz music.",
+        "이유: The main reason I love it is that the tables are spaced out well, so I can read or study without feeling cramped.",
+        "마무리: Overall, it feels like my own little hideout away from everyday stress."
+      ],
+      "sampleAL": "Yes, there's a small independent cafe about ten minutes from my apartment that I visit almost every weekend. Unlike big franchise chains, it has warm wooden furniture, large sunlit windows, and soft instrumental music playing in the background. The main reason I keep going back is that the seating is nicely spaced out, so I never feel rushed or crowded when I sit there with a book or my tablet. Plus, their iced latte is genuinely smooth without being overly sweet. All in all, it's become my favorite little recharge spot."
+    },
+    {
+      "id": "q-rp-11",
+      "category": "롤플레이",
+      "topic": "예약·문의 (11번)",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-roleplay-ask",
+      "prompt": "You want to enroll in a weekend fitness or hobby class at a local community center. Call the center and ask 3 to 4 questions to get all the information you need.",
+      "koreanIntent": "롤플레이 11번: 의문문 어순 정확하게 3~4개 질문하기 (시간·비용·준비물·환불/주차 등)",
+      "targetTense": "present",
+      "targetSeconds": 75,
+      "keywords": [
+        "class schedule & fee (일정·수강료)",
+        "beginner friendly? (초보 가능 여부)",
+        "equipment / refund policy (준비물·환불 규정)"
+      ],
+      "skeleton": [
+        "인사: Hi, I'm calling because I'm interested in signing up for your weekend class.",
+        "질문1: First, could you tell me what times the class runs and how much the monthly fee is?",
+        "질문2: Also, is it suitable for complete beginners, and do I need to bring my own gear?",
+        "질문3+마무리: Lastly, what's the policy if I have to miss a session? Thanks so much for your help!"
+      ],
+      "sampleAL": "Hi there, I'm calling because I saw a flyer about your weekend beginner class, and I'd love to get a few details before signing up. First, could you let me know what time the Saturday sessions start and how much the monthly registration fee is? Also, since I've never tried this before, I was wondering if it's completely beginner-friendly and whether the center provides the necessary equipment. Lastly, if I have to miss a class due to a work trip, is there an option to take a makeup session? I really appreciate your help!"
+    },
+    {
+      "id": "q-rp-12",
+      "category": "롤플레이",
+      "topic": "문제 해결 (12번)",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-roleplay-solve",
+      "prompt": "You promised to meet a friend for dinner tonight to celebrate their birthday, but an urgent issue just came up at work. Leave a voice message explaining the situation and offering 2 or 3 alternatives.",
+      "koreanIntent": "롤플레이 12번: 상황 설명 + 진심 어린 사과 + 현실적인 대안 2~3개 제시 (AL 핵심 감점 구간!)",
+      "targetTense": "mixed",
+      "targetSeconds": 85,
+      "keywords": [
+        "urgent work issue (긴급 업무 발생)",
+        "meet later tonight / reschedule weekend (늦게 보기 vs 주말 변경)",
+        "my treat (내가 살게)"
+      ],
+      "skeleton": [
+        "사과: Hey, I'm really sorry to tell you this at the last minute, especially on your birthday.",
+        "상황: An urgent system issue just came up at the office, so I have to stay late to wrap it up.",
+        "대안1·2: If you're free around 9 PM, I can meet you for dessert, OR we could reschedule for this Saturday and dinner is completely on me.",
+        "마무리: Please let me know which option works best for you, and happy birthday again!"
+      ],
+      "sampleAL": "Hey! First of all, happy birthday, and I'm honestly so sorry to call you at the last minute like this. An unexpected issue just came up with a client project at work, and my team has to fix it before tonight's deadline. I feel terrible about ruining our dinner plan, so I wanted to suggest a couple of alternatives. If you don't mind meeting a bit late, I could probably join you around 9 PM for cake and coffee. Alternatively, we could reschedule our proper birthday dinner for this Saturday evening, and of course, it'll be completely on my treat—I can even book that Italian place you've been wanting to try. Let me know what sounds best to you!"
+    },
+    {
+      "id": "q-rp-13",
+      "category": "롤플레이",
+      "topic": "비슷한 경험 (13번)",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-past-story",
+      "prompt": "Have you ever had to cancel or change an important plan at the last minute? Tell me what happened and how the other person reacted.",
+      "koreanIntent": "롤플레이 13번 연계 경험: 약속 취소/변경했던 실제 경험 (100% 과거 시제로 서술)",
+      "targetTense": "past",
+      "targetSeconds": 95,
+      "keywords": [
+        "caught a bad cold / sudden overtime (독감·갑작스런 야근)",
+        "felt awful & apologized (미안해서 즉시 사과)",
+        "friend was understanding (친구가 이해해 줌)"
+      ],
+      "skeleton": [
+        "결론(과거): Yes, actually, something very similar happened to me about a year ago.",
+        "상황(과거): I had planned a weekend dinner with a close friend, but I came down with a sudden fever that morning.",
+        "반응+해결(과거): I felt awful and called her right away. Thankfully, she was super understanding and told me to rest.",
+        "마무리: We met up the following week instead, and I bought her coffee to make up for it."
+      ],
+      "sampleAL": "Yes, actually, a very similar thing happened to me about a year ago. I had been planning a weekend catch-up dinner with a close college friend for almost a month. However, on the morning we were supposed to meet, I woke up with a terrible sore throat and a mild fever. I really didn't want to cancel, but I also didn't want to pass anything on to her, so I called her right away and explained honestly. Thankfully, she was super understanding and told me to focus on resting. We ended up rescheduling for two weeks later, and I treated her to dessert to make up for it."
+    },
+    {
+      "id": "q-unexp-1",
+      "category": "돌발 주제",
+      "topic": "날씨 / 계절",
+      "difficulty": "Level 3 (돌발 빈출)",
+      "frameId": "fr-compare",
+      "prompt": "Have you noticed any changes in the weather in your country over the last few years? Tell me about how those changes affect your daily life.",
+      "koreanIntent": "돌발 단골! 날씨 변화 + 일상 영향 (과거 vs 최근 비교 + 내 구체적 습관 변화)",
+      "targetTense": "mixed",
+      "targetSeconds": 95,
+      "keywords": [
+        "shorter spring & fall (짧아진 봄·가을)",
+        "extreme summer heat / sudden rain (폭염·국지성 호우)",
+        "always carry small umbrella (우산 상비·실내 활동)"
+      ],
+      "skeleton": [
+        "결론: Honestly, I've noticed huge changes in the weather here over the last few years.",
+        "비교: In the past, Korea used to have four very distinct seasons, but lately spring and fall feel way shorter.",
+        "일상 영향: Because summers have become much hotter and rain is unpredictable, I now check the weather app every morning and always keep a compact umbrella in my bag.",
+        "마무리: So overall, it's definitely changed how I plan my weekends."
+      ],
+      "sampleAL": "Honestly, I've noticed pretty dramatic changes in the weather here over the past few years. Back when I was younger, Korea used to have four very distinct seasons, and spring and autumn felt pleasantly long. Nowadays, however, it feels like we jump straight from a freezing winter into a humid, scorching summer. On top of that, sudden heavy downpours have become much more common. Because of this, I've gotten into the habit of checking the weather app every single morning and keeping a small folding umbrella in my backpack year-round. Overall, it makes planning outdoor weekend activities much trickier than it used to be."
+    },
+    {
+      "id": "q-unexp-2",
+      "category": "돌발 주제",
+      "topic": "건강 / 스트레스 관리",
+      "difficulty": "Level 3 (돌발 빈출)",
+      "frameId": "fr-routine",
+      "prompt": "What do you usually do to stay healthy or manage stress? Tell me about a healthy habit you recently started.",
+      "koreanIntent": "건강/스트레스 관리 루틴 + 최근 시작한 건강한 습관 1가지",
+      "targetTense": "mixed",
+      "targetSeconds": 90,
+      "keywords": [
+        "evening walk / stretching (저녁 산책·스트레칭)",
+        "cut down late caffeine (오후 카페인 줄이기)",
+        "better sleep quality (수면 질 개선)"
+      ],
+      "skeleton": [
+        "결론: To be honest, I'm not a hardcore gym person, so I focus on simple daily habits to manage stress.",
+        "최근 습관: About three months ago, I started taking a 20-minute walk after dinner and cutting off coffee after 2 PM.",
+        "효과: At first it was hard to stay consistent, but I noticed my sleep quality improved dramatically.",
+        "마무리: All in all, small realistic routines work way better for me than intense workouts."
+      ],
+      "sampleAL": "To be completely honest, I've never been a hardcore gym person, so I try to manage my health through small, sustainable habits. About three months ago, I started two simple rules: no caffeine after two in the afternoon, and a twenty-minute walk right after dinner. At first, I really missed my afternoon iced coffee, especially on tiring workdays. However, after a couple of weeks, I noticed that I was falling asleep much faster and waking up with way more energy. Overall, I've learned that sticking to modest routines is much more effective for me than pushing too hard and burning out."
+    },
+    {
+      "id": "q-unexp-3",
+      "category": "돌발 주제",
+      "topic": "기술 / 스마트폰",
+      "difficulty": "Level 3~4 (돌발·SAIL 빈출)",
+      "frameId": "fr-compare",
+      "prompt": "How has technology changed the way you work or communicate in your daily life? Do you think there are any downsides?",
+      "koreanIntent": "기술 변화(업무·소통) + 장점과 단점 양면 서술 (On the one hand / On the other hand 활용)",
+      "targetTense": "mixed",
+      "targetSeconds": 100,
+      "keywords": [
+        "messaging apps & AI tools (메신저·AI 도구)",
+        "fast efficiency (빠른 업무 효율)",
+        "hard to disconnect after work (퇴근 후 단절 어려움)"
+      ],
+      "skeleton": [
+        "결론: Technology has completely transformed how I work and stay in touch with people.",
+        "장점: On the one hand, cloud tools and AI assistants save me tons of time on repetitive tasks.",
+        "단점: On the other hand, because we're always reachable on our phones, it's harder to truly switch off after work.",
+        "마무리: So I think the key is setting clear boundaries, like turning off notifications at night."
+      ],
+      "sampleAL": "Technology has completely reshaped how I work and communicate every day. On the one hand, collaboration tools and AI assistants have made my job significantly more efficient. Tasks like drafting emails or organizing meeting notes used to take me an hour, whereas now I can wrap them up in ten minutes. On the other hand, there's definitely a downside: because everyone carries a smartphone, it's much harder to truly disconnect after office hours. Personally, I've started muting work notifications after 8 PM just to protect my personal time. Overall, technology is a huge blessing as long as we manage it intentionally."
+    },
+    {
+      "id": "q-sail-1",
+      "category": "SAIL 시사·업무",
+      "topic": "AI와 업무 변화",
+      "difficulty": "Level 4 (SAIL 토론형)",
+      "frameId": "fr-issue",
+      "prompt": "Artificial intelligence is rapidly entering the workplace. What do you think are the biggest benefits and concerns of using AI at work?",
+      "koreanIntent": "SAIL 특화 업무·이슈형! AI 도입의 장점과 우려를 균형 있게 논리적으로 제시",
+      "targetTense": "present",
+      "targetSeconds": 110,
+      "keywords": [
+        "boosts productivity (생산성 향상)",
+        "data security & over-reliance (보안·과도한 의존 우려)",
+        "human judgment still essential (인간의 최종 판단 필수)"
+      ],
+      "skeleton": [
+        "입장: From my perspective, AI at work is a powerful tool, as long as we stay aware of its limits.",
+        "장점: On the positive side, it automates repetitive work like summarizing reports or translating drafts, which lets employees focus on creative decisions.",
+        "우려: However, there are real concerns around data privacy and over-reliance—if people stop double-checking AI outputs, serious errors can slip through.",
+        "결론: Therefore, I believe AI should act as a co-pilot while humans keep final accountability."
+      ],
+      "sampleAL": "From my perspective, bringing AI into the workplace offers huge advantages, though it definitely requires careful guardrails. On the positive side, AI is incredible at handling repetitive, time-consuming tasks like summarizing long documents, analyzing trends, or drafting initial outlines. That frees up employees to spend more time on strategy and creative problem-solving. On the other hand, I have two main concerns: data security and over-reliance. If workers blindly copy AI-generated results without verifying accuracy, subtle mistakes can cause big problems. So overall, I think the healthiest approach is treating AI as a smart assistant while keeping human judgment in the driver's seat."
+    },
+    {
+      "id": "q-sail-2",
+      "category": "SAIL 시사·업무",
+      "topic": "재택·유연근무",
+      "difficulty": "Level 4 (SAIL 토론형)",
+      "frameId": "fr-issue",
+      "prompt": "Some companies prefer employees to work in the office full-time, while others support flexible or hybrid work. Which style do you think works better, and why?",
+      "koreanIntent": "SAIL 업무 토론 빈출! 출근 vs 하이브리드 근무 비교 + 내 입장 & 이유",
+      "targetTense": "present",
+      "targetSeconds": 105,
+      "keywords": [
+        "hybrid is best balance (하이브리드가 최적 균형)",
+        "save commute time (출퇴근 시간 절약)",
+        "in-person collaboration matters (대면 협업도 중요)"
+      ],
+      "skeleton": [
+        "입장: If I had to choose, I'd say a hybrid model strikes the best balance for most teams.",
+        "재택 장점: Working remotely a couple of days a week saves commuting energy and helps with deep solo focus.",
+        "출근 장점: At the same time, coming into the office is still valuable for quick brainstorming and building trust with teammates.",
+        "결론: So overall, combining both rather than going all-in on one side produces the best results."
+      ],
+      "sampleAL": "If I had to choose, I strongly believe that a hybrid model works best for both employees and companies. On the one hand, working from home one or two days a week saves hours of stressful commuting and creates a quiet space for deep, uninterrupted focus. On the other hand, I don't think fully remote work is ideal for every project, because spontaneous face-to-face conversations in the office often solve misunderstandings in five minutes rather than ten emails. In my own experience, having set team collaboration days in the office alongside flexible focus days gives us the best of both worlds."
+    },
+    {
+      "id": "q-sail-3",
+      "category": "SAIL 시사·업무",
+      "topic": "환경 / 일회용품",
+      "difficulty": "Level 4 (SAIL 토론형)",
+      "frameId": "fr-issue",
+      "prompt": "Environmental issues such as plastic waste have become a major concern worldwide. What steps do you think individuals and companies should take to reduce waste?",
+      "koreanIntent": "SAIL 사회 이슈 토론형! 개인 차원 + 기업/사회 차원 해결책을 구조화해서 말하기",
+      "targetTense": "present",
+      "targetSeconds": 105,
+      "keywords": [
+        "reusable tumblers & bags (텀블러·장바구니)",
+        "eco-friendly packaging (친환경 포장)",
+        "consistent incentives (지속적 인센티브)"
+      ],
+      "skeleton": [
+        "입장: That's a really important topic. I think tackling plastic waste requires effort from both individuals and businesses.",
+        "개인: On a personal level, small daily habits like carrying a tumbler or separating recycling properly really add up over time.",
+        "기업: However, companies have an even bigger impact—they need to redesign packaging to use less plastic and offer incentives for reusable options.",
+        "결론: All in all, when convenient green options become the default, real change happens much faster."
+      ],
+      "sampleAL": "That's a really important issue, and I believe reducing plastic waste requires action from both individuals and companies. On an individual level, we can start with simple everyday habits, such as bringing a reusable tumbler to cafes and avoiding unnecessary delivery cutlery. I've been trying to do that myself over the past year, and it's easier than I expected once it becomes a routine. At the same time, individual effort alone isn't enough. Companies need to invest in biodegradable packaging and make eco-friendly choices more affordable and convenient for customers. Ultimately, when sustainable habits are supported by smart corporate policies, we can make a real difference."
+    },
+    {
+      "id": "q-sail-4",
+      "category": "SAIL 시사·업무",
+      "topic": "세대 간 소통",
+      "difficulty": "Level 4 (SAIL 토론형)",
+      "frameId": "fr-issue",
+      "prompt": "In many workplaces today, people from very different generations work together. What challenges can arise, and how can teams communicate more effectively?",
+      "koreanIntent": "SAIL 직장/사회 이슈형! 세대 차이의 어려움 + 소통 해결책 제안",
+      "targetTense": "present",
+      "targetSeconds": 105,
+      "keywords": [
+        "different communication styles (소통 방식 차이)",
+        "feedback & work-life balance (피드백·워라밸 관점)",
+        "mutual respect & clear goals (상호 존중·명확한 목표)"
+      ],
+      "skeleton": [
+        "입장: Working across different generations definitely brings diverse strengths, though it can create friction at times.",
+        "어려움: The biggest challenge usually comes from communication styles—older colleagues may prefer phone calls or meetings, while younger ones prefer quick messages.",
+        "해결책: To bridge this gap, teams should agree on clear communication norms and focus on shared goals rather than habits.",
+        "결론: Overall, when both sides stay open-minded, generational diversity actually makes a team stronger."
+      ],
+      "sampleAL": "Working alongside colleagues from different generations is super common these days, and while it brings great diversity of thought, it can also create a few communication challenges. Often, the friction isn't about big values, but about everyday work styles—for instance, some people prefer quick face-to-face check-ins, while others work better with structured written messages. In my view, the best way to handle this is not to label one style as right or wrong, but to set clear team guidelines upfront and explain the reason behind our requests. When both experienced and younger members stay curious and respectful, teams end up combining deep expertise with fresh ideas."
+    },
+    {
+      "id": "q-hobby-1",
+      "category": "일상 콤보",
+      "topic": "음악 / 콘텐츠",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-past-story",
+      "prompt": "Tell me about a time when a song, movie, or show really cheered you up or left a strong impression on you. What was going on in your life at that time?",
+      "koreanIntent": "감동받거나 위로받았던 음악/영화 경험 (배경→감정→변화 과거 시제 스토리텔링)",
+      "targetTense": "past",
+      "targetSeconds": 95,
+      "keywords": [
+        "exhausted from work (업무로 지쳤을 때)",
+        "watched / listened by chance (우연히 접함)",
+        "felt comforted & motivated (위로받고 다시 힘냄)"
+      ],
+      "skeleton": [
+        "배경(과거): Actually, a movie that really left a lasting impression on me was ... which I watched a couple of years ago.",
+        "당시 상황(과거): At that time, I was feeling pretty drained from work and constantly doubting myself.",
+        "느낌(과거): What stood out to me was how honestly the main character dealt with slow progress without giving up.",
+        "마무리(현재): Even today, whenever I feel overwhelmed, I still think back to that message."
+      ],
+      "sampleAL": "Actually, a show that really cheered me up happened to come into my life about two years ago when I was going through a pretty stressful season at work. I was working long hours and constantly worrying that I wasn't moving fast enough compared to my peers. One rainy Saturday, I randomly turned on a quiet slice-of-life drama that a friend had recommended. What really resonated with me was how the characters celebrated small, ordinary victories rather than chasing perfection. Watching it helped me breathe a little easier and stop being so hard on myself. Even now, I still listen to its soundtrack whenever I need to calm down."
+    }
+  ],
+  "mockSets": [
+    {
+      "id": "mock-my-custom",
+      "title": "내 서베이 맞춤 AL 집중 세트 (공연장·공원·카페)",
+      "subtitle": "콘서트 공연장 → 루틴·변화 → 기억에 남는 공연 → 집 앞 공원·카페 (4문항)",
+      "durationMin": 8,
+      "difficulty": "내 맞춤 · Level 3 (AL)",
+      "questionIds": [
+        "q-concert-1",
+        "q-concert-2",
+        "q-concert-3",
+        "q-park-1"
+      ]
+    },
+    {
+      "id": "mock-concert-rp",
+      "title": "콘서트 롤플레이 11-12-13 완주 세트",
+      "subtitle": "티켓·공연장 문의 → 못 가게 됨 대안 제시 → 공연 당일 돌발 해결 경험",
+      "durationMin": 6,
+      "difficulty": "내 맞춤 · Level 3 (AL)",
+      "questionIds": [
+        "q-concert-rp11",
+        "q-concert-rp12",
+        "q-concert-rp13"
+      ]
+    },
+    {
+      "id": "mock-al-mini",
+      "title": "AL 핵심 미니 모의고사 (3콤보)",
+      "subtitle": "묘사 → 비교/변화 → 과거 경험 (느린 화자 AL 핵심 검증)",
+      "durationMin": 6,
+      "difficulty": "Level 3 (AL 추천)",
+      "questionIds": [
+        "q-home-1",
+        "q-home-2",
+        "q-home-3"
+      ]
+    },
+    {
+      "id": "mock-roleplay",
+      "title": "롤플레이 11-12-13 집중 세트",
+      "subtitle": "문의하기 → 돌발 문제 해결 → 유사 경험 (IH→AL 돌파구)",
+      "durationMin": 6,
+      "difficulty": "Level 3 (AL 추천)",
+      "questionIds": [
+        "q-rp-11",
+        "q-rp-12",
+        "q-rp-13"
+      ]
+    },
+    {
+      "id": "mock-sail-issue",
+      "title": "SAIL 시사·업무 토론 집중 세트",
+      "subtitle": "AI 업무 도입 → 유연근무 → 세대 소통 (SAIL 고난도 대비)",
+      "durationMin": 7,
+      "difficulty": "Level 4 (SAIL 특화)",
+      "questionIds": [
+        "q-sail-1",
+        "q-sail-2",
+        "q-sail-4"
+      ]
+    },
+    {
+      "id": "mock-full",
+      "title": "SAIL 실전 9문항 하프 모의고사",
+      "subtitle": "일상 콤보 + 업무 + 돌발 + 롤플레이 + SAIL 이슈 종합 평가",
+      "durationMin": 18,
+      "difficulty": "Level 3~4 종합",
+      "questionIds": [
+        "q-home-1",
+        "q-home-2",
+        "q-work-2",
+        "q-unexp-1",
+        "q-unexp-3",
+        "q-rp-11",
+        "q-rp-12",
+        "q-rp-13",
+        "q-sail-1"
+      ]
+    }
+  ]
+}
