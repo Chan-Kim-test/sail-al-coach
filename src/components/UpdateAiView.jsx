@@ -5,6 +5,8 @@ import {
   CloudUpload,
   Download,
   ExternalLink,
+  Eye,
+  EyeOff,
   Key,
   PlusCircle,
   RefreshCw,
@@ -44,6 +46,12 @@ function formatBackupTimestamp(isoOrDate) {
   return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
+function formatKeyFingerprint(val) {
+  const clean = (val || '').trim();
+  if (!clean) return '';
+  return `${clean.slice(0, 4)}… (${clean.length}자)`;
+}
+
 export default function UpdateAiView({
   feed,
   profile,
@@ -57,6 +65,8 @@ export default function UpdateAiView({
   cloudStatus = 'idle',
   cloudError = '',
   cloudNotice = null,
+  storageGuard = { supported: false, persisted: false },
+  onRequestPersistentStorage,
   onUpdateProfile,
   onUpdateSettings,
   onSyncNow,
@@ -74,6 +84,8 @@ export default function UpdateAiView({
   const [isGenerating, setIsGenerating] = useState(false);
   const [pendingRestore, setPendingRestore] = useState(null);
   const [isCloudBusy, setIsCloudBusy] = useState(false);
+  const [showGeminiKey, setShowGeminiKey] = useState(false);
+  const [showGithubToken, setShowGithubToken] = useState(false);
   const fileInputRef = useRef(null);
 
   const storagePersistent = isStoragePersistent();
@@ -298,14 +310,42 @@ export default function UpdateAiView({
               <Key size={13} style={{ verticalAlign: -2, marginRight: 4 }} />
               Google AI Studio Gemini API 키 (내 폰에만 저장됨)
             </label>
-            <input
-              id="gemini-api-key"
-              type="password"
-              className="text-input mono-num"
-              placeholder="AIzaSy..."
-              value={settings.geminiApiKey}
-              onChange={(e) => onUpdateSettings({ geminiApiKey: e.target.value })}
-            />
+            <div className="input-with-action">
+              <input
+                id="gemini-api-key"
+                name="sail-gemini-api-key-field"
+                type={showGeminiKey ? 'text' : 'password'}
+                className="text-input mono-num"
+                placeholder="AIzaSy..."
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                data-lpignore="true"
+                data-1p-ignore="true"
+                value={settings.geminiApiKey}
+                onChange={(e) => onUpdateSettings({ geminiApiKey: e.target.value })}
+                onBlur={(e) => {
+                  const trimmed = e.target.value.trim();
+                  if (trimmed !== settings.geminiApiKey) {
+                    onUpdateSettings({ geminiApiKey: trimmed });
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="icon-chip-btn"
+                aria-label="Gemini API 키 표시 전환"
+                onClick={() => setShowGeminiKey((v) => !v)}
+              >
+                {showGeminiKey ? <EyeOff size={15} /> : <Eye size={15} />}
+              </button>
+            </div>
+            {settings.geminiApiKey?.trim() && (
+              <div className="saved-key-hint">
+                ✓ 기기 로컬 + IndexedDB 자동 저장됨 ({formatKeyFingerprint(settings.geminiApiKey)})
+              </div>
+            )}
           </div>
 
           <div className="field-group">
@@ -413,6 +453,35 @@ export default function UpdateAiView({
           <span className={`tag ${cloudBadge.cls}`}>{cloudBadge.text}</span>
         </div>
 
+        <div className="storage-guard-bar">
+          <div className="row" style={{ gap: 6, minWidth: 0 }}>
+            <ShieldCheck
+              size={14}
+              color={storageGuard?.persisted ? '#0F766E' : '#B45309'}
+              style={{ flexShrink: 0 }}
+            />
+            <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+              {storageGuard?.persisted ? (
+                <strong style={{ color: 'var(--success)' }}>
+                  영구 저장소 보호됨 · 로컬 + IndexedDB 이중 보관 중
+                </strong>
+              ) : (
+                '로컬 + IndexedDB 이중 보관 중'
+              )}
+            </span>
+          </div>
+          {!storageGuard?.persisted && storageGuard?.supported && onRequestPersistentStorage && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              style={{ fontSize: 11.5, padding: '4px 9px', flexShrink: 0 }}
+              onClick={onRequestPersistentStorage}
+            >
+              영구 보호 요청
+            </button>
+          )}
+        </div>
+
         {!storagePersistent && (
           <div className="alert-box alert-warning" style={{ marginBottom: 10 }}>
             현재 브라우저/웹뷰에서 로컬 저장소 영구 보관이 제한되어 있습니다. 학습 후 JSON 백업 또는 GitHub 클라우드 백업을 이용해 기록을 보존하세요.
@@ -456,14 +525,42 @@ export default function UpdateAiView({
                 <ExternalLink size={11} />
               </a>
             </div>
-            <input
-              id="github-gist-token"
-              type="password"
-              className="text-input mono-num"
-              placeholder="ghp_... 또는 github_pat_..."
-              value={settings.githubToken || ''}
-              onChange={(e) => onUpdateSettings({ githubToken: e.target.value })}
-            />
+            <div className="input-with-action">
+              <input
+                id="github-gist-token"
+                name="sail-github-gist-token-field"
+                type={showGithubToken ? 'text' : 'password'}
+                className="text-input mono-num"
+                placeholder="ghp_... 또는 github_pat_..."
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                data-lpignore="true"
+                data-1p-ignore="true"
+                value={settings.githubToken || ''}
+                onChange={(e) => onUpdateSettings({ githubToken: e.target.value })}
+                onBlur={(e) => {
+                  const trimmed = e.target.value.trim();
+                  if (trimmed !== (settings.githubToken || '')) {
+                    onUpdateSettings({ githubToken: trimmed });
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="icon-chip-btn"
+                aria-label="GitHub Gist 토큰 표시 전환"
+                onClick={() => setShowGithubToken((v) => !v)}
+              >
+                {showGithubToken ? <EyeOff size={15} /> : <Eye size={15} />}
+              </button>
+            </div>
+            {settings.githubToken?.trim() && (
+              <div className="saved-key-hint">
+                ✓ 기기 로컬 + IndexedDB 자동 저장됨 ({formatKeyFingerprint(settings.githubToken)})
+              </div>
+            )}
           </div>
 
           <div className="row-between" style={{ fontSize: 12.5 }}>

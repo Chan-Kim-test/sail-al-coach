@@ -1080,3 +1080,38 @@ audio {
   text-decoration: underline;
 }
 
+.input-with-action {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.input-with-action .text-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.input-with-action .icon-chip-btn {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+}
+
+.saved-key-hint {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--success);
+  margin-top: 2px;
+}
+
+.storage-guard-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  margin-bottom: 10px;
+}

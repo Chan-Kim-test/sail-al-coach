@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sail-al-coach-v4';
+const CACHE_NAME = 'sail-al-coach-v5';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './content/feed.json'];
 
 self.addEventListener('install', (event) => {
@@ -32,6 +32,25 @@ self.addEventListener('fetch', (event) => {
           return res;
         })
         .catch(() => caches.match(request))
+    );
+    return;
+  }
+
+  // Network-first for HTML navigation so PWA updates apply on first reload/reopen
+  if (
+    url.origin === self.location.origin &&
+    (request.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html'))
+  ) {
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(request, clone));
+          }
+          return res;
+        })
+        .catch(() => caches.match(request).then((c) => c || caches.match('./index.html')))
     );
     return;
   }

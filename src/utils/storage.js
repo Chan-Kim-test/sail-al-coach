@@ -1,3 +1,5 @@
+import { idbGetAll, idbPut } from './durableStore.js';
+
 const KEYS = {
   PROFILE: 'sail_coach_profile_v1',
   ROUTINE: 'sail_coach_routine_v1',
@@ -9,6 +11,18 @@ const KEYS = {
   REVIEW_QUEUE: 'sail_coach_review_queue_v1',
   WEAKNESS_CAUSES: 'sail_coach_weakness_causes_v1',
 };
+
+const DURABLE_KEYS = [
+  KEYS.PROFILE,
+  KEYS.ROUTINE,
+  KEYS.HISTORY,
+  KEYS.CUSTOM_KEYWORDS,
+  KEYS.AI_QUESTIONS,
+  KEYS.SETTINGS,
+  KEYS.REVIEW_QUEUE,
+  KEYS.WEAKNESS_CAUSES,
+];
+const DURABLE_KEY_SET = new Set(DURABLE_KEYS);
 
 const memoryStore = new Map();
 
@@ -24,6 +38,15 @@ function getLocalStorageSafe() {
     return null;
   }
   return null;
+}
+
+export function hasRawLocalStorageKey(key) {
+  try {
+    const ls = getLocalStorageSafe();
+    return Boolean(ls && ls.getItem(key) !== null);
+  } catch {
+    return false;
+  }
 }
 
 function rawGet(key) {
@@ -52,6 +75,9 @@ function rawSet(key, value) {
     }
   } catch {
     // Keep value in memoryStore so the app remains usable
+  }
+  if (DURABLE_KEY_SET.has(key)) {
+    void idbPut(key, str);
   }
 }
 
@@ -656,6 +682,65 @@ export function downloadJsonFile(filename, obj) {
   }
 }
 
+export async function hydrateMissingFromDurableStore(idbOverrides = {}) {
+  const getAll = idbOverrides.getAll || idbGetAll;
+  const put = idbOverrides.put || idbPut;
+
+  let backed = {};
+  try {
+    backed = (await getAll(DURABLE_KEYS)) || {};
+  } catch {
+    return { restored: false };
+  }
+
+  const ls = getLocalStorageSafe();
+  let restoredAny = false;
+
+  for (const key of DURABLE_KEYS) {
+    const existsLocally = hasRawLocalStorageKey(key);
+    const idbVal = backed[key];
+
+    if (!existsLocally && typeof idbVal === 'string' && idbVal.length > 0) {
+      memoryStore.set(key, idbVal);
+      if (ls) {
+        try {
+          ls.setItem(key, idbVal);
+        } catch {
+          // Keep in memoryStore
+        }
+      }
+      restoredAny = true;
+    } else if (existsLocally && idbVal === undefined && ls) {
+      try {
+        const cur = ls.getItem(key);
+        if (typeof cur === 'string' && cur.length > 0) {
+          await put(key, cur);
+        }
+      } catch {
+        // Ignore seed error cleanly
+      }
+    }
+  }
+
+  if (!restoredAny) {
+    return { restored: false };
+  }
+
+  return {
+    restored: true,
+    state: {
+      profile: loadProfile(),
+      routine: loadRoutineState(),
+      history: loadHistory(),
+      customKeywords: loadCustomKeywords(),
+      aiQuestions: loadAiQuestions(),
+      reviewQueue: loadReviewQueue(),
+      weaknessCauses: loadWeaknessCauses(),
+      settings: loadSettings(),
+    },
+  };
+}
+
 export function calcDaysLeft(dateStr) {
   if (!dateStr) return null;
   const target = new Date(`${dateStr}T00:00:00`);
@@ -664,4 +749,5 @@ export function calcDaysLeft(dateStr) {
   return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
 }
 
-export { rawRemove };
+export { rawRemove, DURABLE_KEYS, KEYS };
+

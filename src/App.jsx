@@ -20,6 +20,7 @@ import {
   downloadJsonFile,
   getTodayKey,
   hasAnyUserRecords,
+  hydrateMissingFromDurableStore,
   loadAiQuestions,
   loadCachedFeed,
   loadCustomKeywords,
@@ -38,6 +39,7 @@ import {
   saveSettings,
   saveWeaknessCauses,
 } from './utils/storage';
+import { requestPersistentStorage } from './utils/durableStore';
 import {
   fetchLocalFeed,
   fetchRemoteFeed,
@@ -80,6 +82,7 @@ export default function App() {
   const [cloudError, setCloudError] = useState('');
   const [cloudNotice, setCloudNotice] = useState(null);
   const [recordMutationTick, setRecordMutationTick] = useState(0);
+  const [storageGuard, setStorageGuard] = useState({ supported: false, persisted: false });
 
   const cloudTimerRef = useRef(null);
   const latestStateRef = useRef(null);
@@ -117,10 +120,43 @@ export default function App() {
     setRecordMutationTick((t) => t + 1);
   }, []);
 
-  // Initial load of local bundled feed + optional remote OTA auto-sync + gentle cloud freshness check
+  const handleRequestPersistentStorage = useCallback(async () => {
+    const res = await requestPersistentStorage();
+    setStorageGuard(res);
+    showToast(
+      res.persisted
+        ? '영구 저장소 보호가 활성화되었습니다! PWA 업데이트 시에도 키와 기록이 유지됩니다.'
+        : '브라우저 정책상 자동 영구 보호가 보류되었습니다. Chrome 메뉴 → 홈 화면에 추가(PWA 설치) 후 사용하면 보호가 강화됩니다.'
+    );
+  }, [showToast]);
+
+  // Initial load: persistent storage protection + self-healing IDB hydration + OTA/cloud check
   useEffect(() => {
     let mounted = true;
     (async () => {
+      requestPersistentStorage().then((res) => {
+        if (mounted) setStorageGuard(res);
+      });
+
+      let activeSettings = settings;
+      try {
+        const hydrated = await hydrateMissingFromDurableStore();
+        if (hydrated?.restored && mounted && hydrated.state) {
+          setProfile(hydrated.state.profile);
+          setRoutine(hydrated.state.routine);
+          setHistory(hydrated.state.history);
+          setCustomKeywords(hydrated.state.customKeywords);
+          setAiQuestions(hydrated.state.aiQuestions);
+          setReviewQueue(hydrated.state.reviewQueue);
+          setWeaknessCauses(hydrated.state.weaknessCauses);
+          setSettings(hydrated.state.settings);
+          activeSettings = hydrated.state.settings;
+          showToast('기기 영구 백업(IndexedDB)에서 설정과 기록을 자동 복구했습니다.');
+        }
+      } catch {
+        // Ignore hydration errors cleanly
+      }
+
       try {
         const local = await fetchLocalFeed();
         if (mounted) {
@@ -136,9 +172,9 @@ export default function App() {
         // Fallback to cached feed
       }
 
-      if (settings.autoSyncOnLaunch && settings.remoteFeedUrl) {
+      if (activeSettings.autoSyncOnLaunch && activeSettings.remoteFeedUrl) {
         try {
-          const remote = await fetchRemoteFeed(settings.remoteFeedUrl);
+          const remote = await fetchRemoteFeed(activeSettings.remoteFeedUrl);
           if (mounted) {
             setBaseFeed(remote);
             saveCachedFeed(remote);
@@ -154,14 +190,14 @@ export default function App() {
         }
       }
 
-      if (settings.githubToken && settings.githubToken.trim()) {
+      if (activeSettings.githubToken && activeSettings.githubToken.trim()) {
         try {
           const remoteBackup = await downloadBackupFromGist({
-            token: settings.githubToken,
-            gistId: settings.githubGistId,
+            token: activeSettings.githubToken,
+            gistId: activeSettings.githubGistId,
           });
           if (!mounted) return;
-          if (remoteBackup.gistId && remoteBackup.gistId !== settings.githubGistId) {
+          if (remoteBackup.gistId && remoteBackup.gistId !== activeSettings.githubGistId) {
             setSettings((prev) => {
               const next = { ...prev, githubGistId: remoteBackup.gistId };
               saveSettings(next);
@@ -172,7 +208,7 @@ export default function App() {
             remoteBackup.validated?.meta?.updatedAt ||
             Date.parse(remoteBackup.updatedAt || '') ||
             0;
-          const localUpdatedMs = Number(settings.localDataUpdatedAt) || 0;
+          const localUpdatedMs = Number(activeSettings.localDataUpdatedAt) || 0;
           const counts = remoteBackup.validated?.meta?.counts || {};
           const cloudHasData = Object.values(counts).some((n) => Number(n) > 0);
           if (cloudHasData && cloudUpdatedMs > localUpdatedMs + 5000) {
@@ -644,6 +680,8 @@ export default function App() {
             cloudStatus={cloudStatus}
             cloudError={cloudError}
             cloudNotice={cloudNotice}
+            storageGuard={storageGuard}
+            onRequestPersistentStorage={handleRequestPersistentStorage}
             onUpdateProfile={handleUpdateProfile}
             onUpdateSettings={handleUpdateSettings}
             onSyncNow={handleSyncNow}
