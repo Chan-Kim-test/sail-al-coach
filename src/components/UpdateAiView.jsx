@@ -476,8 +476,21 @@ export default function UpdateAiView({
               기록 변경 시 비공개 Gist에 자동 백업
             </label>
             {settings.githubGistId && (
-              <span className="mono-num" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                Gist: {settings.githubGistId.slice(0, 8)}…
+              <span className="row" style={{ gap: 6 }}>
+                <span className="mono-num" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                  Gist: {settings.githubGistId.slice(0, 8)}…
+                </span>
+                <button
+                  type="button"
+                  className="helper-link"
+                  style={{ fontSize: 11 }}
+                  onClick={() => {
+                    onUpdateSettings({ githubGistId: '' });
+                    onToast?.('저장된 Gist 연결을 초기화했습니다. 다음 백업 시 자동으로 다시 연결됩니다.');
+                  }}
+                >
+                  연결 초기화
+                </button>
               </span>
             )}
           </div>

@@ -196,7 +196,8 @@ export default function App() {
   // Debounced GitHub Secret Gist auto-backup on record changes
   useEffect(() => {
     if (recordMutationTick <= 0) return undefined;
-    if (!settings.githubToken || !settings.githubToken.trim() || !settings.cloudAutoBackup) {
+    const currentSettings = latestStateRef.current?.settings;
+    if (!currentSettings?.githubToken?.trim() || !currentSettings?.cloudAutoBackup) {
       return undefined;
     }
 
@@ -205,6 +206,7 @@ export default function App() {
     }
 
     cloudTimerRef.current = setTimeout(async () => {
+      cloudTimerRef.current = null;
       const snap = latestStateRef.current;
       if (!snap?.settings?.githubToken?.trim() || !snap?.settings?.cloudAutoBackup) return;
       setCloudStatus('syncing');
@@ -242,7 +244,7 @@ export default function App() {
         clearTimeout(cloudTimerRef.current);
       }
     };
-  }, [recordMutationTick, settings.githubToken, settings.cloudAutoBackup]);
+  }, [recordMutationTick]);
 
   const feed = useMemo(
     () => mergeFeedWithAiQuestions(baseFeed, aiQuestions),
@@ -274,6 +276,13 @@ export default function App() {
   const handleUpdateSettings = (patch) => {
     setSettings((prev) => {
       const next = { ...prev, ...patch };
+      if (
+        patch.githubToken !== undefined &&
+        patch.githubToken.trim() !== (prev.githubToken || '').trim() &&
+        patch.githubGistId === undefined
+      ) {
+        next.githubGistId = '';
+      }
       saveSettings(next);
       return next;
     });
@@ -396,6 +405,10 @@ export default function App() {
   };
 
   const handleCloudBackupNow = async () => {
+    if (cloudTimerRef.current) {
+      clearTimeout(cloudTimerRef.current);
+      cloudTimerRef.current = null;
+    }
     const snap = latestStateRef.current;
     if (!snap?.settings?.githubToken?.trim()) {
       showToast('먼저 GitHub Gist 토큰을 입력해 주세요.');

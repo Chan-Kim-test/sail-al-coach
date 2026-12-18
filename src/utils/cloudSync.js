@@ -1,4 +1,4 @@
-import { validateBackupPayload } from './storage';
+import { validateBackupPayload } from './storage.js';
 
 export const GIST_BACKUP_FILENAME = 'sail-al-coach-backup.json';
 export const GIST_TOKEN_CREATE_URL =
@@ -6,16 +6,45 @@ export const GIST_TOKEN_CREATE_URL =
 
 const GISTS_API = 'https://api.github.com/gists';
 
-function buildHeaders(token) {
-  return {
+let uploadQueue = Promise.resolve();
+
+function enqueueUpload(task) {
+  const run = uploadQueue.then(task, task);
+  uploadQueue = run.catch(() => {});
+  return run;
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function buildHeaders(token, withJsonBody = false) {
+  const headers = {
     Authorization: `Bearer ${token.trim()}`,
     Accept: 'application/vnd.github+json',
-    'Content-Type': 'application/json',
     'X-GitHub-Api-Version': '2022-11-28',
   };
+  if (withJsonBody) {
+    headers['Content-Type'] = 'application/json';
+  }
+  return headers;
+}
+
+function parseGitHubMessage(bodyText = '') {
+  if (!bodyText) return '';
+  try {
+    const parsed = JSON.parse(bodyText);
+    if (parsed && typeof parsed.message === 'string') {
+      return parsed.message.trim();
+    }
+  } catch {
+    // Plain text response body
+  }
+  return '';
 }
 
 function mapGitHubError(status, bodyText = '') {
+  const detail = parseGitHubMessage(bodyText);
   if (status === 401) {
     return 'GitHub 토큰이 유효하지 않거나 만료되었습니다. 토큰을 다시 확인해 주세요.';
   }
@@ -28,10 +57,13 @@ function mapGitHubError(status, bodyText = '') {
   if (status === 404) {
     return '연결된 비공개 Gist를 찾을 수 없습니다.';
   }
-  if (status === 422) {
-    return '백업 데이터 형식을 GitHub Gist에 저장할 수 없습니다.';
+  if (status === 409) {
+    return `GitHub Gist 충돌 오류 (409): ${detail || '동시 저장 또는 기존 Gist 잠금 충돌이 발생했습니다.'}`;
   }
-  return `GitHub 클라우드 백업 오류 (${status})`;
+  if (status === 422) {
+    return `백업 데이터 형식을 GitHub Gist에 저장할 수 없습니다.${detail ? ` (${detail})` : ''}`;
+  }
+  return `GitHub 클라우드 백업 오류 (${status})${detail ? `: ${detail}` : ''}`;
 }
 
 export async function findExistingBackupGist(token) {
@@ -42,7 +74,8 @@ export async function findExistingBackupGist(token) {
 
   const res = await fetch(`${GISTS_API}?per_page=100`, {
     method: 'GET',
-    headers: buildHeaders(cleanToken),
+    cache: 'no-store',
+    headers: buildHeaders(cleanToken, false),
   });
 
   if (!res.ok) {
@@ -65,19 +98,11 @@ export async function findExistingBackupGist(token) {
   };
 }
 
-export async function uploadBackupToGist({ token, gistId, payload }) {
-  const cleanToken = (token || '').trim();
-  if (!cleanToken) {
-    throw new Error('GitHub Gist 토큰을 먼저 입력해 주세요.');
-  }
-
-  const content = JSON.stringify(payload, null, 2);
-  let targetId = (gistId || '').trim();
-
-  if (targetId) {
-    const patchRes = await fetch(`${GISTS_API}/${encodeURIComponent(targetId)}`, {
+async function patchGistWithRetry({ token, gistId, content, maxRetries = 2, retryDelayMs = 900 }) {
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    const patchRes = await fetch(`${GISTS_API}/${encodeURIComponent(gistId)}`, {
       method: 'PATCH',
-      headers: buildHeaders(cleanToken),
+      headers: buildHeaders(token, true),
       body: JSON.stringify({
         description: 'SAIL AL 코치 학습 기록 자동 백업 (Private)',
         files: {
@@ -87,70 +112,112 @@ export async function uploadBackupToGist({ token, gistId, payload }) {
     });
 
     if (patchRes.ok) {
-      const data = await patchRes.json();
-      return {
-        gistId: data.id,
-        htmlUrl: data.html_url,
-        updatedAt: data.updated_at || new Date().toISOString(),
-      };
+      return { ok: true, data: await patchRes.json() };
     }
 
-    if (patchRes.status !== 404) {
-      const errText = await patchRes.text().catch(() => '');
-      throw new Error(mapGitHubError(patchRes.status, errText));
+    const errText = await patchRes.text().catch(() => '');
+    if (patchRes.status === 409 && attempt < maxRetries) {
+      await sleep(retryDelayMs * (attempt + 1));
+      continue;
     }
-    targetId = '';
+
+    return { ok: false, status: patchRes.status, errText };
   }
 
-  if (!targetId) {
+  return { ok: false, status: 409, errText: '' };
+}
+
+export function uploadBackupToGist({ token, gistId, payload, retryDelayMs = 900 }) {
+  return enqueueUpload(async () => {
+    const cleanToken = (token || '').trim();
+    if (!cleanToken) {
+      throw new Error('GitHub Gist 토큰을 먼저 입력해 주세요.');
+    }
+
+    const content = JSON.stringify(payload, null, 2);
+    const targetId = (gistId || '').trim();
+    const failedIds = new Set();
+
+    if (targetId) {
+      const patched = await patchGistWithRetry({
+        token: cleanToken,
+        gistId: targetId,
+        content,
+        retryDelayMs,
+      });
+
+      if (patched.ok) {
+        return {
+          gistId: patched.data.id,
+          htmlUrl: patched.data.html_url,
+          updatedAt: patched.data.updated_at || new Date().toISOString(),
+        };
+      }
+
+      if (patched.status !== 404 && patched.status !== 409) {
+        throw new Error(mapGitHubError(patched.status, patched.errText));
+      }
+      failedIds.add(targetId);
+    }
+
     const existing = await findExistingBackupGist(cleanToken);
-    if (existing?.id) {
-      const patchRes = await fetch(`${GISTS_API}/${encodeURIComponent(existing.id)}`, {
-        method: 'PATCH',
-        headers: buildHeaders(cleanToken),
+    if (existing?.id && !failedIds.has(existing.id)) {
+      const patchedExisting = await patchGistWithRetry({
+        token: cleanToken,
+        gistId: existing.id,
+        content,
+        retryDelayMs,
+      });
+
+      if (patchedExisting.ok) {
+        return {
+          gistId: patchedExisting.data.id,
+          htmlUrl: patchedExisting.data.html_url,
+          updatedAt: patchedExisting.data.updated_at || new Date().toISOString(),
+        };
+      }
+
+      if (patchedExisting.status !== 404 && patchedExisting.status !== 409) {
+        throw new Error(mapGitHubError(patchedExisting.status, patchedExisting.errText));
+      }
+      failedIds.add(existing.id);
+    }
+
+    let lastStatus = 0;
+    let lastErrText = '';
+    for (let attempt = 0; attempt <= 1; attempt += 1) {
+      const createRes = await fetch(GISTS_API, {
+        method: 'POST',
+        headers: buildHeaders(cleanToken, true),
         body: JSON.stringify({
+          public: false,
           description: 'SAIL AL 코치 학습 기록 자동 백업 (Private)',
           files: {
             [GIST_BACKUP_FILENAME]: { content },
           },
         }),
       });
-      if (!patchRes.ok) {
-        const errText = await patchRes.text().catch(() => '');
-        throw new Error(mapGitHubError(patchRes.status, errText));
+
+      if (createRes.ok) {
+        const created = await createRes.json();
+        return {
+          gistId: created.id,
+          htmlUrl: created.html_url,
+          updatedAt: created.updated_at || new Date().toISOString(),
+        };
       }
-      const data = await patchRes.json();
-      return {
-        gistId: data.id,
-        htmlUrl: data.html_url,
-        updatedAt: data.updated_at || new Date().toISOString(),
-      };
+
+      lastStatus = createRes.status;
+      lastErrText = await createRes.text().catch(() => '');
+      if (createRes.status === 409 && attempt === 0) {
+        await sleep(retryDelayMs);
+        continue;
+      }
+      break;
     }
-  }
 
-  const createRes = await fetch(GISTS_API, {
-    method: 'POST',
-    headers: buildHeaders(cleanToken),
-    body: JSON.stringify({
-      public: false,
-      description: 'SAIL AL 코치 학습 기록 자동 백업 (Private)',
-      files: {
-        [GIST_BACKUP_FILENAME]: { content },
-      },
-    }),
+    throw new Error(mapGitHubError(lastStatus, lastErrText));
   });
-
-  if (!createRes.ok) {
-    const errText = await createRes.text().catch(() => '');
-    throw new Error(mapGitHubError(createRes.status, errText));
-  }
-
-  const created = await createRes.json();
-  return {
-    gistId: created.id,
-    htmlUrl: created.html_url,
-    updatedAt: created.updated_at || new Date().toISOString(),
-  };
 }
 
 export async function downloadBackupFromGist({ token, gistId }) {
@@ -172,7 +239,8 @@ export async function downloadBackupFromGist({ token, gistId }) {
 
   let res = await fetch(`${GISTS_API}/${encodeURIComponent(targetId)}`, {
     method: 'GET',
-    headers: buildHeaders(cleanToken),
+    cache: 'no-store',
+    headers: buildHeaders(cleanToken, false),
   });
 
   if (res.status === 404 && gistId) {
@@ -184,7 +252,8 @@ export async function downloadBackupFromGist({ token, gistId }) {
     }
     res = await fetch(`${GISTS_API}/${encodeURIComponent(fallback.id)}`, {
       method: 'GET',
-      headers: buildHeaders(cleanToken),
+      cache: 'no-store',
+      headers: buildHeaders(cleanToken, false),
     });
   }
 
@@ -201,7 +270,7 @@ export async function downloadBackupFromGist({ token, gistId }) {
 
   let rawText = fileObj.content || '';
   if (fileObj.truncated && fileObj.raw_url) {
-    const rawRes = await fetch(fileObj.raw_url);
+    const rawRes = await fetch(fileObj.raw_url, { cache: 'no-store' });
     if (!rawRes.ok) {
       throw new Error('대용량 클라우드 백업 본문을 내려받지 못했습니다.');
     }
