@@ -5,22 +5,24 @@ import { normalizeGeminiModel } from './storage.js';
 import { normalizeAudioMimeType } from './sttHelper.js';
 
 export const GEMINI_FREE_FALLBACK_ORDER = [
-  'gemini-3.8-flash',
   'gemini-3.5-flash-lite',
-  'gemini-4-hydrogen',
   'gemini-3.6-flash',
+  'gemini-4-hydrogen',
+  'gemini-3.8-flash',
 ];
 
-export function buildGenerationConfig(modelId, { preferLowThinking = true } = {}) {
-  const config = {
-    responseMimeType: 'application/json',
-  };
-  if (
-    preferLowThinking &&
-    /^(gemini-4-hydrogen|gemini-3\.8-flash|gemini-3\.6-flash)$/i.test(String(modelId || ''))
-  ) {
-    // Gemini 3.8 Flash and 4 Hydrogen reject MINIMAL with HTTP 400; LOW keeps latency & quota low.
-    config.thinkingConfig = { thinkingLevel: 'LOW' };
+export function buildGenerationConfig(modelId, { thinkingMode = 'low' } = {}) {
+  const config = {};
+  const id = String(modelId || '');
+  // Omit responseMimeType: "application/json" to avoid Google's constrained-decoding
+  // latency regression on gemini-3.8-flash (13-59s+ TTFB) and corruption bugs on 4-hydrogen.
+  if (thinkingMode !== 'default') {
+    if (/^(gemini-4-hydrogen|gemini-3\.8-flash|gemini-3\.6-flash)$/i.test(id)) {
+      // Gemini 3.8 Flash and 4 Hydrogen reject MINIMAL with HTTP 400; LOW keeps latency & quota low.
+      config.thinkingConfig = { thinkingLevel: 'LOW' };
+    } else if (/^gemini-3\.5-flash-lite$/i.test(id) && thinkingMode === 'low') {
+      config.thinkingConfig = { thinkingLevel: 'LOW' };
+    }
   }
   return config;
 }
@@ -168,12 +170,12 @@ async function fetchWithTimeout(url, options, timeoutMs) {
 
 async function callGemini({
   apiKey,
-  model = 'gemini-3.8-flash',
+  model = 'gemini-3.5-flash-lite',
   prompt,
   extraParts = [],
-  preferLowThinking = true,
+  thinkingMode = 'low',
   allowFallback = true,
-  timeoutMs = 45000,
+  timeoutMs = allowFallback ? 25000 : 30000,
 }) {
   const cleanKey = String(apiKey || '').replace(/\s+/g, '');
   if (!cleanKey) {
@@ -193,12 +195,19 @@ async function callGemini({
     )}:generateContent?key=${encodeURIComponent(cleanKey)}`;
 
     let retriedWithoutThinking = false;
-    let tryLowThinking = preferLowThinking;
+    let tryThinkingMode = thinkingMode;
 
     while (true) {
       const generationConfig = buildGenerationConfig(candidateModel, {
-        preferLowThinking: tryLowThinking,
+        thinkingMode: tryThinkingMode,
       });
+
+      const payload = {
+        contents: [{ parts: [{ text: prompt }, ...extraParts] }],
+      };
+      if (Object.keys(generationConfig).length > 0) {
+        payload.generationConfig = generationConfig;
+      }
 
       let res;
       try {
@@ -207,10 +216,7 @@ async function callGemini({
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }, ...extraParts] }],
-              generationConfig,
-            }),
+            body: JSON.stringify(payload),
           },
           timeoutMs
         );
@@ -235,7 +241,7 @@ async function callGemini({
           /thinking/i.test(parsedErr.rawMessage)
         ) {
           retriedWithoutThinking = true;
-          tryLowThinking = false;
+          tryThinkingMode = 'default';
           continue;
         }
 
@@ -327,7 +333,7 @@ ${transcript}
     apiKey,
     model,
     prompt,
-    preferLowThinking: true,
+    thinkingMode: 'low',
     allowFallback: true,
   });
 
@@ -381,7 +387,7 @@ export async function generateSailQuestionWithGemini({ category, customTopic, ap
     apiKey,
     model,
     prompt,
-    preferLowThinking: true,
+    thinkingMode: 'low',
     allowFallback: true,
   });
 
@@ -440,7 +446,7 @@ Rules:
     apiKey,
     model,
     prompt,
-    preferLowThinking: true,
+    thinkingMode: 'fast',
     allowFallback: true,
     extraParts: [
       {
@@ -467,10 +473,10 @@ export async function testGeminiConnection({ apiKey, model }) {
   const { usedModel } = await callGemini({
     apiKey,
     model,
-    prompt: 'Respond ONLY with valid JSON: {"ok": true}',
-    preferLowThinking: true,
+    prompt: 'Reply ONLY with valid JSON: {"ok": true}',
+    thinkingMode: 'fast',
     allowFallback: false,
-    timeoutMs: 20000,
+    timeoutMs: 30000,
   });
   return {
     ok: true,

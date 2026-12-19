@@ -427,7 +427,24 @@ export default function UpdateAiView({
                 className={`alert-box ${geminiTestStatus.ok ? 'alert-success' : 'alert-danger'}`}
                 style={{ fontSize: 12, marginTop: 6 }}
               >
-                {geminiTestStatus.message}
+                <div>{geminiTestStatus.message}</div>
+                {!geminiTestStatus.ok && settings.geminiModel !== 'gemini-3.5-flash-lite' && (
+                  <button
+                    id="btn-switch-fast-model"
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    style={{ marginTop: 8, width: '100%' }}
+                    onClick={() => {
+                      onUpdateSettings({ geminiModel: 'gemini-3.5-flash-lite' });
+                      setGeminiTestStatus(null);
+                      onToast?.(
+                        '가장 빠른 모델(gemini-3.5-flash-lite)로 전환했습니다. 다시 연결 테스트를 눌러 보세요!'
+                      );
+                    }}
+                  >
+                    가장 빠른 모델(gemini-3.5-flash-lite)로 바로 전환
+                  </button>
+                )}
               </div>
             )}
           </div>
