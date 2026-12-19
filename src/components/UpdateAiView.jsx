@@ -17,7 +17,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { generateSailQuestionWithGemini } from '../utils/geminiService';
+import { generateSailQuestionWithGemini, testGeminiConnection } from '../utils/geminiService';
 import { GIST_TOKEN_CREATE_URL } from '../utils/cloudSync';
 import {
   GEMINI_MODEL_OPTIONS,
@@ -82,6 +82,9 @@ export default function UpdateAiView({
   const [genCategory, setGenCategory] = useState('SAIL 시사·업무');
   const [genTopic, setGenTopic] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [genError, setGenError] = useState('');
+  const [isTestingGemini, setIsTestingGemini] = useState(false);
+  const [geminiTestStatus, setGeminiTestStatus] = useState(null);
   const [pendingRestore, setPendingRestore] = useState(null);
   const [isCloudBusy, setIsCloudBusy] = useState(false);
   const [showGeminiKey, setShowGeminiKey] = useState(false);
@@ -90,12 +93,44 @@ export default function UpdateAiView({
 
   const storagePersistent = isStoragePersistent();
 
+  const handleTestGemini = async () => {
+    if (!settings.geminiApiKey?.trim()) {
+      setGeminiTestStatus({
+        ok: false,
+        message: '먼저 위에 무료 Gemini API 키를 입력해 주세요.',
+      });
+      return;
+    }
+    setIsTestingGemini(true);
+    setGeminiTestStatus(null);
+    try {
+      const res = await testGeminiConnection({
+        apiKey: settings.geminiApiKey,
+        model: settings.geminiModel,
+      });
+      setGeminiTestStatus({
+        ok: true,
+        message: `✓ ${res.model} 연결 성공! (${(res.latencyMs / 1000).toFixed(1)}초)`,
+      });
+    } catch (err) {
+      setGeminiTestStatus({
+        ok: false,
+        message: err?.message || '모델 연결 테스트에 실패했습니다.',
+      });
+    } finally {
+      setIsTestingGemini(false);
+    }
+  };
+
   const handleGenerate = async () => {
-    if (!settings.geminiApiKey) {
-      onToast?.('먼저 아래에 무료 Gemini API 키를 입력하고 저장해 주세요.');
+    if (!settings.geminiApiKey?.trim()) {
+      const msg = '먼저 위에 무료 Gemini API 키를 입력하고 저장해 주세요.';
+      setGenError(msg);
+      onToast?.(msg);
       return;
     }
     setIsGenerating(true);
+    setGenError('');
     try {
       const q = await generateSailQuestionWithGemini({
         category: genCategory,
@@ -105,9 +140,15 @@ export default function UpdateAiView({
       });
       onAddAiQuestion(q);
       setGenTopic('');
-      onToast?.(`새 SAIL 문제(${q.topic})가 연습 문제은행에 추가되었습니다!`);
+      onToast?.(
+        q._fallbackFrom
+          ? `${q._fallbackFrom} 한도/지연으로 ${q._usedModel}로 자동 전환해 새 문제(${q.topic})를 추가했습니다!`
+          : `새 SAIL 문제(${q.topic})가 연습 문제은행에 추가되었습니다! (${q._usedModel})`
+      );
     } catch (err) {
-      onToast?.(err.message || 'AI 문제 생성에 실패했습니다.');
+      const msg = err?.message || 'AI 문제 생성에 실패했습니다.';
+      setGenError(msg);
+      onToast?.(msg);
     } finally {
       setIsGenerating(false);
     }
@@ -324,7 +365,10 @@ export default function UpdateAiView({
                 data-lpignore="true"
                 data-1p-ignore="true"
                 value={settings.geminiApiKey}
-                onChange={(e) => onUpdateSettings({ geminiApiKey: e.target.value })}
+                onChange={(e) => {
+                  onUpdateSettings({ geminiApiKey: e.target.value });
+                  setGeminiTestStatus(null);
+                }}
                 onBlur={(e) => {
                   const trimmed = e.target.value.trim();
                   if (trimmed !== settings.geminiApiKey) {
@@ -356,7 +400,10 @@ export default function UpdateAiView({
               id="gemini-model"
               className="select-input"
               value={settings.geminiModel}
-              onChange={(e) => onUpdateSettings({ geminiModel: e.target.value })}
+              onChange={(e) => {
+                onUpdateSettings({ geminiModel: e.target.value });
+                setGeminiTestStatus(null);
+              }}
             >
               {GEMINI_MODEL_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -364,6 +411,25 @@ export default function UpdateAiView({
                 </option>
               ))}
             </select>
+            <button
+              id="btn-test-gemini"
+              type="button"
+              className="btn btn-outline btn-sm"
+              style={{ marginTop: 6, width: '100%' }}
+              onClick={handleTestGemini}
+              disabled={isTestingGemini}
+            >
+              <RefreshCw size={14} />
+              {isTestingGemini ? '선택 모델 연결 확인 중...' : '선택 모델 연결 테스트'}
+            </button>
+            {geminiTestStatus && (
+              <div
+                className={`alert-box ${geminiTestStatus.ok ? 'alert-success' : 'alert-danger'}`}
+                style={{ fontSize: 12, marginTop: 6 }}
+              >
+                {geminiTestStatus.message}
+              </div>
+            )}
           </div>
         </div>
 
@@ -401,6 +467,11 @@ export default function UpdateAiView({
             <PlusCircle size={16} />
             {isGenerating ? '최신 SAIL 문제 생성 중...' : 'AI 신규 문제 + 키워드 3개 생성'}
           </button>
+          {genError && (
+            <div className="alert-box alert-danger" style={{ fontSize: 12 }}>
+              <strong>문제 생성 오류:</strong> {genError}
+            </div>
+          )}
         </div>
 
         {aiQuestions.length > 0 && (

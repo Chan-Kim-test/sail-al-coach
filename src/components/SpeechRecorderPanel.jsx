@@ -75,6 +75,7 @@ export default function SpeechRecorderPanel({
   const [sttNotice, setSttNotice] = useState('');
   const [analysis, setAnalysis] = useState(null);
   const [aiResult, setAiResult] = useState(null);
+  const [aiError, setAiError] = useState('');
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
 
@@ -90,6 +91,8 @@ export default function SpeechRecorderPanel({
   const rafRef = useRef(null);
   const isRecordingRef = useRef(false);
   const mountedRef = useRef(true);
+  const aiResultRef = useRef(null);
+  const lastAnalyzedTextRef = useRef('');
 
   // Silence & STT tracking refs
   const silenceStartRef = useRef(null);
@@ -216,6 +219,7 @@ export default function SpeechRecorderPanel({
       pauseCount: pauseCountRef.current,
       targetTense: question?.targetTense || 'present',
     });
+    lastAnalyzedTextRef.current = text;
     setAnalysis(res);
     onSaveResult?.({
       id: `rec-${Date.now()}`,
@@ -649,7 +653,9 @@ export default function SpeechRecorderPanel({
 
     setSttNotice('');
     setAnalysis(null);
+    lastAnalyzedTextRef.current = '';
     setAiResult(null);
+    setAiError('');
     setElapsed(0);
     elapsedRef.current = 0;
     recordedDurationRef.current = 0;
@@ -722,32 +728,60 @@ export default function SpeechRecorderPanel({
     inPauseRef.current = false;
     fatalSttErrorRef.current = false;
     setAnalysis(null);
+    lastAnalyzedTextRef.current = '';
     setAiResult(null);
+    setAiError('');
     setSttNotice('');
   };
 
   const handleGeminiGrade = async () => {
-    const currentAnalysis = analysis || runLocalDiagnostics();
-    if (!currentAnalysis) return;
-    if (!settings?.geminiApiKey) {
-      onToast?.('AI·업데이트 탭에서 무료 Gemini API 키를 입력하면 정밀 AL 교정을 받을 수 있어요.');
+    setAiError('');
+    const textToGrade = (transcript || finalTranscriptRef.current || '').trim();
+    if (!textToGrade) {
+      runLocalDiagnostics('');
       return;
     }
+    if (!settings?.geminiApiKey?.trim()) {
+      const msg = 'AI·업데이트 탭에서 무료 Gemini API 키를 먼저 입력해 주세요.';
+      setAiError(msg);
+      onToast?.(msg);
+      return;
+    }
+    const currentAnalysis =
+      analysis && lastAnalyzedTextRef.current === textToGrade
+        ? analysis
+        : runLocalDiagnostics(textToGrade);
+    if (!currentAnalysis) return;
+
     setIsAiLoading(true);
     try {
       const res = await evaluateWithGemini({
         question,
-        transcript: transcript.trim(),
+        transcript: textToGrade,
         metrics: currentAnalysis,
         apiKey: settings.geminiApiKey,
         model: settings.geminiModel,
       });
+      if (!mountedRef.current) return;
       setAiResult(res);
-      onToast?.('Gemini AI 정밀 AL 교정이 완료되었습니다!');
+      setAiError('');
+      onToast?.(
+        res._fallbackFrom
+          ? `${res._fallbackFrom} 한도/지연으로 ${res._usedModel}로 자동 전환해 AL 교정을 완료했어요!`
+          : `Gemini AI 정밀 AL 교정 완료! (${res._usedModel})`
+      );
+      setTimeout(() => {
+        aiResultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 80);
     } catch (err) {
-      onToast?.(err.message || 'AI 교정 요청에 실패했습니다.');
+      if (!mountedRef.current) return;
+      const msg = err?.message || 'AI 교정 요청에 실패했습니다.';
+      setAiError(msg);
+      onToast?.(msg);
     } finally {
-      setIsAiLoading(false);
+      if (mountedRef.current) {
+        setIsAiLoading(false);
+      }
     }
   };
 
@@ -959,6 +993,12 @@ export default function SpeechRecorderPanel({
             </button>
           </div>
         )}
+
+        {!isRecording && aiError && (
+          <div className="alert-box alert-danger" id="ai-grade-error" style={{ fontSize: 12 }}>
+            <strong>AI 교정 오류:</strong> {aiError}
+          </div>
+        )}
       </div>
 
       {/* Local STT Diagnostic Report */}
@@ -1083,7 +1123,12 @@ export default function SpeechRecorderPanel({
 
       {/* Gemini AI Deep Evaluation Card */}
       {aiResult && (
-        <section className="card" style={{ borderColor: 'rgba(217,104,49,0.35)' }}>
+        <section
+          ref={aiResultRef}
+          className="card"
+          id="gemini-ai-report"
+          style={{ borderColor: 'rgba(217,104,49,0.35)' }}
+        >
           <div className="row-between" style={{ marginBottom: 10 }}>
             <h3 className="section-title">
               <Wand2 size={17} color="#D96831" />
@@ -1091,16 +1136,46 @@ export default function SpeechRecorderPanel({
             </h3>
             <span className="tag tag-accent">AI 예상 {aiResult.estimatedGrade}</span>
           </div>
+          {aiResult._usedModel && (
+            <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: -6, marginBottom: 8 }}>
+              분석 모델: <code className="mono-num">{aiResult._usedModel}</code>
+              {aiResult._fallbackFrom && (
+                <span> (자동 전환됨 · 기존 {aiResult._fallbackFrom})</span>
+              )}
+            </div>
+          )}
           <p style={{ fontSize: 13.5, color: 'var(--text-primary)', lineHeight: 1.6 }}>
             {aiResult.summaryKo}
           </p>
 
-          {Array.isArray(aiResult.grammarFixes) && aiResult.grammarFixes.length > 0 && (
+          {Array.isArray(aiResult.strengths) && aiResult.strengths.length > 0 && (
             <div className="stack-sm" style={{ marginTop: 12 }}>
               <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--bg-navy)' }}>
-                시제 · 문법 · 어감 교정
+                잘한 점
               </div>
-              {aiResult.grammarFixes.map((fix, i) => (
+              {aiResult.strengths.map((item, i) => (
+                <div
+                  key={i}
+                  style={{
+                    fontSize: 13,
+                    color: 'var(--text-secondary)',
+                    padding: '7px 10px',
+                    borderRadius: 8,
+                    background: 'var(--success-soft)',
+                  }}
+                >
+                  • {item}
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="stack-sm" style={{ marginTop: 12 }}>
+            <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--bg-navy)' }}>
+              시제 · 문법 · 어감 교정
+            </div>
+            {Array.isArray(aiResult.grammarFixes) && aiResult.grammarFixes.length > 0 ? (
+              aiResult.grammarFixes.map((fix, i) => (
                 <div key={i} className="step-card">
                   <div className="en-text" style={{ fontSize: 12.5, color: 'var(--danger)', textDecoration: 'line-through' }}>
                     {fix.before}
@@ -1110,9 +1185,21 @@ export default function SpeechRecorderPanel({
                   </div>
                   <div className="step-card-tip">{fix.reasonKo}</div>
                 </div>
-              ))}
-            </div>
-          )}
+              ))
+            ) : (
+              <div
+                style={{
+                  fontSize: 12.5,
+                  color: 'var(--text-secondary)',
+                  padding: '8px 10px',
+                  borderRadius: 8,
+                  background: 'var(--bg-subtle)',
+                }}
+              >
+                문법적으로 큰 오류 없이 안정적으로 발화했습니다. 아래 AL 리라이팅으로 문장 연결을 확장해 보세요.
+              </div>
+            )}
+          </div>
 
           {aiResult.slowSpeakerRewrite && (
             <div style={{ marginTop: 14 }}>

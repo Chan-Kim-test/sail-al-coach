@@ -1,8 +1,29 @@
 /**
  * Remote OTA Feed Sync & Google Gemini API Integration for SAIL AL Coach.
  */
-import { normalizeGeminiModel } from './storage';
-import { normalizeAudioMimeType } from './sttHelper';
+import { normalizeGeminiModel } from './storage.js';
+import { normalizeAudioMimeType } from './sttHelper.js';
+
+export const GEMINI_FREE_FALLBACK_ORDER = [
+  'gemini-3.8-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-4-hydrogen',
+  'gemini-3.6-flash',
+];
+
+export function buildGenerationConfig(modelId, { preferLowThinking = true } = {}) {
+  const config = {
+    responseMimeType: 'application/json',
+  };
+  if (
+    preferLowThinking &&
+    /^(gemini-4-hydrogen|gemini-3\.8-flash|gemini-3\.6-flash)$/i.test(String(modelId || ''))
+  ) {
+    // Gemini 3.8 Flash and 4 Hydrogen reject MINIMAL with HTTP 400; LOW keeps latency & quota low.
+    config.thinkingConfig = { thinkingLevel: 'LOW' };
+  }
+  return config;
+}
 
 export async function fetchLocalFeed() {
   const res = await fetch('./content/feed.json', { cache: 'no-cache' });
@@ -37,59 +58,237 @@ export function mergeFeedWithAiQuestions(baseFeed, aiQuestions = []) {
   };
 }
 
-function extractJsonBlock(text) {
-  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const raw = fenced ? fenced[1].trim() : text.trim();
+export function extractJsonBlock(text) {
+  const source = String(text || '');
+  const fenced = source.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const raw = fenced ? fenced[1].trim() : source.trim();
   const start = raw.indexOf('{');
   const end = raw.lastIndexOf('}');
-  if (start === -1 || end === -1) throw new Error('AI 응답 JSON 파싱에 실패했습니다.');
-  return JSON.parse(raw.slice(start, end + 1));
+  if (start === -1 || end === -1 || end <= start) {
+    throw new Error('AI 응답 JSON 파싱에 실패했습니다.');
+  }
+  const slice = raw.slice(start, end + 1);
+  try {
+    return JSON.parse(slice);
+  } catch {
+    try {
+      const cleaned = slice.replace(/,\s*([}\]])/g, '$1');
+      return JSON.parse(cleaned);
+    } catch {
+      throw new Error('AI 응답 JSON 형식이 올바르지 않습니다. 다시 시도해 주세요.');
+    }
+  }
+}
+
+export function parseGeminiError(status, rawText = '', modelId = '') {
+  let rawMessage = '';
+  let apiStatus = '';
+  const bodyStr = String(rawText || '');
+
+  try {
+    const parsed = JSON.parse(bodyStr);
+    rawMessage = String(parsed?.error?.message || '');
+    apiStatus = String(parsed?.error?.status || '');
+  } catch {
+    rawMessage = bodyStr.replace(/\s+/g, ' ').trim();
+  }
+
+  const concise = rawMessage ? rawMessage.replace(/\s+/g, ' ').trim().slice(0, 180) : '';
+  const modelLabel = modelId ? `[${modelId}] ` : '';
+  const detailSuffix = concise ? ` (${concise})` : '';
+
+  const isAuthError =
+    status === 401 ||
+    status === 403 ||
+    /API_KEY_INVALID|API key not valid|PERMISSION_DENIED/i.test(`${apiStatus} ${rawMessage}`);
+
+  if (isAuthError) {
+    return {
+      status,
+      retryable: false,
+      rawMessage: concise,
+      userMessage: `${modelLabel}Gemini API 키 오류(${status}): Google AI Studio에서 발급한 키를 공백 없이 다시 입력하거나 재발급해 주세요.${detailSuffix}`,
+    };
+  }
+
+  if (status === 429 || /RESOURCE_EXHAUSTED|quota|rate limit/i.test(`${apiStatus} ${rawMessage}`)) {
+    return {
+      status,
+      retryable: true,
+      rawMessage: concise,
+      userMessage: `${modelLabel}무료 티어 호출 한도(429)에 도달했습니다. 잠시 후 다시 시도하거나 다른 무료 모델로 전환해 주세요.${detailSuffix}`,
+    };
+  }
+
+  if (status === 500 || status === 502 || status === 503 || status === 504) {
+    return {
+      status,
+      retryable: true,
+      rawMessage: concise,
+      userMessage: `${modelLabel}Google Gemini 서버가 일시적으로 혼잡합니다(${status}). 잠시 후 다시 시도해 주세요.${detailSuffix}`,
+    };
+  }
+
+  if (status === 404 || /NOT_FOUND/i.test(apiStatus)) {
+    return {
+      status,
+      retryable: true,
+      rawMessage: concise,
+      userMessage: `${modelLabel}해당 모델을 현재 사용할 수 없습니다(404). 다른 모델로 자동 전환하거나 변경해 주세요.${detailSuffix}`,
+    };
+  }
+
+  if (status === 400) {
+    const retryable = /thinking|model/i.test(rawMessage);
+    return {
+      status,
+      retryable,
+      rawMessage: concise,
+      userMessage: `${modelLabel}요청 형식 또는 모델 설정 오류(400):${concise ? ` ${concise}` : ' 입력 내용과 모델 설정을 확인해 주세요.'}`,
+    };
+  }
+
+  return {
+    status,
+    retryable: status >= 500,
+    rawMessage: concise,
+    userMessage: `${modelLabel}Gemini API 오류(${status})${detailSuffix}`,
+  };
+}
+
+async function fetchWithTimeout(url, options, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function callGemini({
   apiKey,
-  model = 'gemini-3.5-flash-lite',
+  model = 'gemini-3.8-flash',
   prompt,
   extraParts = [],
-  temperature = 0.4,
+  preferLowThinking = true,
+  allowFallback = true,
+  timeoutMs = 45000,
 }) {
-  if (!apiKey || !apiKey.trim()) {
-    throw new Error('Gemini API 키를 먼저 설정 탭에 입력해 주세요.');
-  }
-  const activeModel = normalizeGeminiModel(model);
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    activeModel
-  )}:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
-
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }, ...extraParts] }],
-      generationConfig: {
-        temperature,
-        responseMimeType: 'application/json',
-      },
-    }),
-  });
-
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`Gemini API 오류 (${res.status}): ${errText.slice(0, 140)}`);
+  const cleanKey = String(apiKey || '').replace(/\s+/g, '');
+  if (!cleanKey) {
+    throw new Error('Gemini API 키를 먼저 AI·업데이트 탭에 입력해 주세요.');
   }
 
-  const json = await res.json();
-  const parts = json?.candidates?.[0]?.content?.parts || [];
-  const text =
-    parts
-      .filter((p) => !p.thought && typeof p.text === 'string')
-      .map((p) => p.text)
-      .join('\n')
-      .trim() ||
-    parts.find((p) => typeof p.text === 'string')?.text ||
-    '';
-  if (!text) throw new Error('Gemini 응답이 비어 있습니다.');
-  return extractJsonBlock(text);
+  const primaryModel = normalizeGeminiModel(model);
+  const candidates = allowFallback
+    ? [primaryModel, ...GEMINI_FREE_FALLBACK_ORDER.filter((m) => m !== primaryModel)].slice(0, 3)
+    : [primaryModel];
+
+  let lastError = null;
+
+  for (const candidateModel of candidates) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      candidateModel
+    )}:generateContent?key=${encodeURIComponent(cleanKey)}`;
+
+    let retriedWithoutThinking = false;
+    let tryLowThinking = preferLowThinking;
+
+    while (true) {
+      const generationConfig = buildGenerationConfig(candidateModel, {
+        preferLowThinking: tryLowThinking,
+      });
+
+      let res;
+      try {
+        res = await fetchWithTimeout(
+          endpoint,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }, ...extraParts] }],
+              generationConfig,
+            }),
+          },
+          timeoutMs
+        );
+      } catch (err) {
+        const isTimeout = err?.name === 'AbortError';
+        lastError = new Error(
+          isTimeout
+            ? `[${candidateModel}] 응답 시간이 초과되었습니다(${Math.round(timeoutMs / 1000)}초). 잠시 후 다시 시도하거나 더 빠른 모델을 선택해 주세요.`
+            : `[${candidateModel}] 네트워크 오류: ${err?.message || '연결을 확인해 주세요.'}`
+        );
+        break;
+      }
+
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        const parsedErr = parseGeminiError(res.status, errText, candidateModel);
+
+        if (
+          res.status === 400 &&
+          !retriedWithoutThinking &&
+          generationConfig.thinkingConfig &&
+          /thinking/i.test(parsedErr.rawMessage)
+        ) {
+          retriedWithoutThinking = true;
+          tryLowThinking = false;
+          continue;
+        }
+
+        lastError = new Error(parsedErr.userMessage);
+        if (!parsedErr.retryable) {
+          throw lastError;
+        }
+        break;
+      }
+
+      const json = await res.json();
+      const blockReason = json?.promptFeedback?.blockReason;
+      const candidate = json?.candidates?.[0];
+      const finishReason = candidate?.finishReason;
+      const parts = candidate?.content?.parts || [];
+      const text =
+        parts
+          .filter((p) => !p.thought && typeof p.text === 'string')
+          .map((p) => p.text)
+          .join('\n')
+          .trim() ||
+        parts.find((p) => typeof p.text === 'string')?.text ||
+        '';
+
+      if (!text) {
+        if (blockReason) {
+          throw new Error(
+            `[${candidateModel}] 안전 정책 또는 필터로 응답이 차단되었습니다(${blockReason}). 문장을 조금 바꿔 다시 시도해 주세요.`
+          );
+        }
+        if (finishReason && !['STOP', 'MAX_TOKENS'].includes(finishReason)) {
+          lastError = new Error(
+            `[${candidateModel}] 응답이 정상 완료되지 않았습니다(finishReason: ${finishReason}).`
+          );
+          if (finishReason === 'SAFETY' || finishReason === 'PROHIBITED_CONTENT') {
+            throw lastError;
+          }
+          break;
+        }
+        lastError = new Error(`[${candidateModel}] Gemini 응답이 비어 있습니다.`);
+        break;
+      }
+
+      const data = extractJsonBlock(text);
+      return {
+        data,
+        usedModel: candidateModel,
+        fallbackFrom: candidateModel !== primaryModel ? primaryModel : '',
+      };
+    }
+  }
+
+  throw lastError || new Error('Gemini API 요청에 실패했습니다.');
 }
 
 export async function evaluateWithGemini({ question, transcript, metrics, apiKey, model }) {
@@ -107,6 +306,10 @@ ${transcript}
 [측정 지표]
 단어 수: ${metrics.wordCount}, 속도: ${metrics.wpm} WPM, 최장 침묵: ${metrics.longestSilenceSec}초
 
+주의:
+- 발화가 10~40단어로 짧더라도 절대 빈 배열을 주지 말고, strengths 1~2개와 grammarFixes 1~3개(문법/시제 교정 또는 자연스러운 AL 표현 확장)를 꼭 채워 주세요.
+- slowSpeakerRewrite는 학습자의 원래 내용을 살려 천천히 말하기 쉬운 단어와 4단 구조(결론→이유→경험→마무리)로 95~120단어로 작성하세요.
+
 반드시 아래 JSON 형식으로만 응답하세요:
 {
   "estimatedGrade": "IM3 | IH | IH+ | AL 중 하나",
@@ -120,7 +323,33 @@ ${transcript}
   "nextActionKo": "다음 녹음에서 딱 1가지만 고칠 실천 미션"
 }`;
 
-  return callGemini({ apiKey, model, prompt });
+  const { data, usedModel, fallbackFrom } = await callGemini({
+    apiKey,
+    model,
+    prompt,
+    preferLowThinking: true,
+    allowFallback: true,
+  });
+
+  return {
+    estimatedGrade: String(data?.estimatedGrade || 'IH'),
+    nhRisk: String(data?.nhRisk || '낮음'),
+    summaryKo: String(data?.summaryKo || ''),
+    strengths: Array.isArray(data?.strengths) ? data.strengths.filter(Boolean).map(String) : [],
+    grammarFixes: Array.isArray(data?.grammarFixes)
+      ? data.grammarFixes
+          .filter((f) => f && (f.before || f.after || f.reasonKo))
+          .map((f) => ({
+            before: String(f.before || ''),
+            after: String(f.after || ''),
+            reasonKo: String(f.reasonKo || ''),
+          }))
+      : [],
+    slowSpeakerRewrite: String(data?.slowSpeakerRewrite || ''),
+    nextActionKo: String(data?.nextActionKo || ''),
+    _usedModel: usedModel,
+    _fallbackFrom: fallbackFrom,
+  };
 }
 
 export async function generateSailQuestionWithGemini({ category, customTopic, apiKey, model }) {
@@ -148,12 +377,21 @@ export async function generateSailQuestionWithGemini({ category, customTopic, ap
   "sampleAL": "통암기 티가 나지 않고 느린 화자도 자연스럽게 말할 수 있는 95~120단어 AL 예시 답변(영어)"
 }`;
 
-  const generated = await callGemini({ apiKey, model, prompt });
+  const { data: generated, usedModel, fallbackFrom } = await callGemini({
+    apiKey,
+    model,
+    prompt,
+    preferLowThinking: true,
+    allowFallback: true,
+  });
+
   return {
     ...generated,
     id: `ai-${Date.now()}`,
     isAiGenerated: true,
     createdAt: new Date().toISOString().slice(0, 10),
+    _usedModel: usedModel,
+    _fallbackFrom: fallbackFrom,
   };
 }
 
@@ -171,7 +409,7 @@ function blobToBase64(blob) {
 }
 
 export async function transcribeAudioWithGemini({ audioBlob, mimeType, apiKey, model }) {
-  if (!apiKey || !apiKey.trim()) {
+  if (!apiKey || !String(apiKey).trim()) {
     throw new Error('Gemini API 키를 먼저 AI·업데이트 탭에 입력해 주세요.');
   }
   if (!audioBlob || audioBlob.size <= 0) {
@@ -198,11 +436,12 @@ Rules:
   "noteKo": "brief Korean note if unclear/silent, otherwise empty string"
 }`;
 
-  const res = await callGemini({
+  const { data: res, usedModel, fallbackFrom } = await callGemini({
     apiKey,
     model,
     prompt,
-    temperature: 0.1,
+    preferLowThinking: true,
+    allowFallback: true,
     extraParts: [
       {
         inlineData: {
@@ -218,6 +457,24 @@ Rules:
     transcript,
     detectedSpeech: Boolean(res?.detectedSpeech ?? transcript),
     noteKo: String(res?.noteKo || ''),
+    _usedModel: usedModel,
+    _fallbackFrom: fallbackFrom,
   };
 }
 
+export async function testGeminiConnection({ apiKey, model }) {
+  const startedAt = Date.now();
+  const { usedModel } = await callGemini({
+    apiKey,
+    model,
+    prompt: 'Respond ONLY with valid JSON: {"ok": true}',
+    preferLowThinking: true,
+    allowFallback: false,
+    timeoutMs: 20000,
+  });
+  return {
+    ok: true,
+    model: usedModel,
+    latencyMs: Date.now() - startedAt,
+  };
+}

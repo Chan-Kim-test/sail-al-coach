@@ -60,7 +60,7 @@ const res = await fetch(endpoint, {
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({
     contents: [{ parts: [{ text: prompt }] }],
-    generationConfig: { temperature: 0.6, responseMimeType: 'application/json' },
+    generationConfig: { responseMimeType: 'application/json' },
   }),
 });
 

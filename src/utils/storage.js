@@ -133,27 +133,31 @@ export function saveJSON(key, value) {
 
 export const GEMINI_MODEL_OPTIONS = [
   {
-    value: 'gemini-3.5-flash-lite',
-    label: 'gemini-3.5-flash-lite (기본 · 빠르고 무료 티어 최적)',
+    value: 'gemini-3.8-flash',
+    label: 'gemini-3.8-flash (추천 · 무료 티어 고품질 AL 교정)',
   },
   {
-    value: 'gemini-3.6-flash',
-    label: 'gemini-3.6-flash (정교한 문법·표현 교정)',
+    value: 'gemini-3.5-flash-lite',
+    label: 'gemini-3.5-flash-lite (초고속 · 무료 한도 넉넉)',
   },
   {
     value: 'gemini-4-hydrogen',
-    label: 'gemini-4-hydrogen (최신 정밀 AL 리라이팅)',
+    label: 'gemini-4-hydrogen (최신 Gemini 4 · 정밀 리라이팅)',
+  },
+  {
+    value: 'gemini-3.6-flash',
+    label: 'gemini-3.6-flash (이전 세대 Flash 백업)',
   },
 ];
 
 export function normalizeGeminiModel(model) {
   const raw = typeof model === 'string' ? model.trim() : '';
-  if (!raw) return 'gemini-3.5-flash-lite';
-  if (raw === 'gemini-2.5-pro') return 'gemini-3.6-flash';
+  if (!raw) return 'gemini-3.8-flash';
+  if (raw === 'gemini-2.5-pro') return 'gemini-3.8-flash';
   if (/^gemini-(1|2)\./i.test(raw)) return 'gemini-3.5-flash-lite';
   if (GEMINI_MODEL_OPTIONS.some((opt) => opt.value === raw)) return raw;
   if (/^gemini-(3|4)/i.test(raw)) return raw;
-  return 'gemini-3.5-flash-lite';
+  return 'gemini-3.8-flash';
 }
 
 export const defaultProfile = {
@@ -174,7 +178,7 @@ export const defaultSettings = {
   autoSyncOnLaunch: true,
   lastSyncedAt: null,
   geminiApiKey: '',
-  geminiModel: 'gemini-3.5-flash-lite',
+  geminiModel: 'gemini-3.8-flash',
   ttsRate: 0.95,
   githubToken: '',
   githubGistId: '',
