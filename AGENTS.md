@@ -40,7 +40,7 @@
 - **주 사용 환경 (Chrome PWA)**: `https://Chan-Kim-test.github.io/sail-al-coach/` (`gh-pages` 브랜치)
   - Android Chrome 환경에서 실시간 Web Speech API(`SpeechRecognition`) 기반 WPM·침묵·STT 진단이 가장 안정적으로 동작하며, 배포 시 자동 업데이트됩니다.
 - **Android APK Releases**: `https://github.com/Chan-Kim-test/sail-al-coach/releases/latest`
-  - `.github/workflows/release-android-apk.yml`이 `v*` 태그 푸시 시 Debug APK를 빌드해 `sail-al-coach-v*.apk` 이름으로 Release를 생성·업로드합니다.
+  - `.github/workflows/release-android-apk.yml`이 `v*` 태그 푸시 시 GitHub Repository Secrets(`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`)의 고정 릴리스 서명 키와 `ANDROID_CERT_SHA256` 검증으로 Signed Release APK를 빌드해 `sail-al-coach-v*.apk` 이름으로 Release를 생성·업로드합니다. `v1.1.6` 이상부터는 동일 서명 키로 덮어쓰기 업데이트되어 학습 기록과 GitHub 백업 토큰이 유지됩니다.
 - **원격 OTA 콘텐츠 피드 URL**:
   `https://raw.githubusercontent.com/Chan-Kim-test/sail-al-coach/main/public/content/feed.json`
 - **주간 자동 OTA 업데이트**:
@@ -67,13 +67,13 @@
 4. **Chrome PWA 재배포**: 빌드 결과물(`dist/` 내용 전체 + `.nojekyll`)을 `gh-pages` 브랜치에 배포합니다.
 5. **필요 시 Android APK 릴리즈 갱신**:
    - `package.json`의 `version`과 `android/app/build.gradle`의 `versionCode`/`versionName`을 올립니다.
-   - `npx cap sync android`로 웹 자산을 동기화하고, 로컬 Gradle 검증이 필요할 때 `repo.maven.apache.org` 요청 제한(HTTP 429)이 발생하면 `android/` 폴더에서 `./gradlew -I init.mirror.gradle assembleDebug --no-daemon`을 사용합니다.
-   - `v*` 태그(예: `v1.1.1`)를 푸시해 `.github/workflows/release-android-apk.yml`이 APK 릴리즈를 생성하도록 합니다.
+   - `npx cap sync android`로 웹 자산을 동기화하고, 로컬 Gradle 검증이 필요할 때 `repo.maven.apache.org` 요청 제한(HTTP 429)이 발생하면 `android/` 폴더에서 `./gradlew -I init.mirror.gradle assembleDebug --no-daemon`(서명 환경변수 지정 시 `assembleRelease`)을 사용합니다.
+   - `v*` 태그(예: `v1.1.6`)를 푸시해 `.github/workflows/release-android-apk.yml`이 고정 서명 키로 Signed Release APK 릴리즈를 생성하도록 합니다.
 
 ### C. Gemini API 구현 규칙
 - 무료 티어 기본 모델은 `gemini-3.5-flash-lite` (또는 `gemini-4-hydrogen`)를 유지합니다. (`gemini-2.5-*` 폐기 모델 사용 금지; `gemini-4-neon`, `gemini-4-carbon`은 유료 API 전용)
 - Gemini 3.5 이상 모델 응답 파싱 시 `src/utils/geminiService.js`와 `scripts/weekly-feed-updater.mjs`처럼 thinking 파트(`part.thought === true`)를 제외하고 JSON 블록을 추출하는 로직을 유지합니다.
 
 ### D. 보안 및 Git 제외 규칙
-- `GEMINI_API_KEY`, GitHub PAT(`githubToken`), 기타 시크릿·개인 토큰 등 민감 정보는 **절대 코드, 커밋, `feed.json`, JSON 백업 파일에 포함하지 않습니다.**
-- `node_modules/`, `dist/`, `*.apk`, `android/local.properties`, `android/app/build/`, `android/app/src/main/assets/public/`는 `.gitignore`를 통해 커밋에서 항상 제외합니다.
+- `GEMINI_API_KEY`, GitHub PAT(`githubToken`), Android 서명 키스토어(`*.keystore`, `*.jks`, `*.p12`), 키스토어 비밀번호, 기타 시크릿·개인 토큰 등 민감 정보는 **절대 코드, 커밋, `feed.json`, JSON 백업 파일에 포함하지 않습니다.** (릴리스 서명 키는 GitHub Actions Secrets에만 보관합니다.)
+- `node_modules/`, `dist/`, `*.apk`, `*.keystore`, `*.jks`, `*.p12`, `android/local.properties`, `android/app/build/`, `android/app/src/main/assets/public/`는 `.gitignore`를 통해 커밋에서 항상 제외합니다.

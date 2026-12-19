@@ -25,3 +25,9 @@ dist-ssr
 
 # Android build artifacts
 *.apk
+*.keystore
+*.jks
+*.p12
+android/local.properties
+android/app/build/
+android/app/src/main/assets/public/

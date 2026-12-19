@@ -32,6 +32,7 @@ npx cap sync android
 # 안드로이드 APK 빌드 (Android Studio 없이 터미널 빌드)
 cd android && ./gradlew assembleDebug
 # 결과물: android/app/build/outputs/apk/debug/app-debug.apk
+# ※ GitHub Releases(v1.1.6+) APK는 Repository Secrets의 고정 릴리스 키스토어로 서명되어 덮어쓰기 업데이트 시 기록과 백업 토큰이 유지됩니다.
 ```
 
 ## 주기적 문제/공략 자동 업데이트 (GitHub 연동)
