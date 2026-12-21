@@ -1,7 +1,16 @@
 {
-  "version": "2026.12.15",
-  "updatedAt": "2026-12-15",
+  "version": "2026.12.21",
+  "updatedAt": "2026-12-21",
   "changelog": [
+    {
+      "version": "2026.12.21",
+      "date": "2026-12-21",
+      "highlights": [
+        "구내식당/콘서트/재택 등 기존 주제를 완벽히 피한, 최신 트렌드 홈오피스(일상)와 클라우드 협업 툴 도입(업무 토론) 2문항 업데이트",
+        "[일상 콤보] 재택근무를 위한 홈오피스 공간 구축 실전 문제 & 키워드 3개 추가",
+        "[SAIL 시사·업무] 클라우드 기반 실시간 협업 툴 도입과 소통 방식의 변화 실전 문제 & 키워드 3개 추가"
+      ]
+    },
     {
       "version": "2026.12.15",
       "date": "2026-12-15",
@@ -482,6 +491,52 @@
     }
   ],
   "questions": [
+    {
+      "category": "일상 콤보",
+      "topic": "재택근무를 위한 홈오피스 공간 구축",
+      "difficulty": "Level 3 (AL 핵심)",
+      "prompt": "Tell me about your home workspace. How did you set up your desk and chair for working from home, and what is your favorite item on your desk?",
+      "koreanIntent": "집에서 일하는 공간의 세팅과 가장 아끼는 물건을 묘사하는 문제 (현재시제 중심)",
+      "targetTense": "present",
+      "targetSeconds": 95,
+      "keywords": [
+        "ergonomic chair (인체공학적 의자)",
+        "dual monitors (듀얼 모니터)",
+        "ambient lighting (간접 조명)"
+      ],
+      "skeleton": [
+        "결론: 거실 한쪽에 나만의 아늑한 홈오피스를 꾸몄다.",
+        "이유: 오랜 시간 앉아 있어도 피로하지 않도록 인체공학적 가구에 신경 썼다.",
+        "내 경험: 특히 높낮이 조절 책상과 듀얼 모니터 덕분에 업무 효율이 크게 올랐다.",
+        "마무리: 이 공간 덕분에 집에서도 회사처럼 집중할 수 있다."
+      ],
+      "sampleAL": "I would love to talk about my home workspace. When working from home became frequent, I set up a dedicated corner in my living room. I invested in an ergonomic chair and a height-adjustable desk to stay comfortable during long hours. My absolute favorite item on my desk is a warm ambient desk lamp because it creates a cozy atmosphere and reduces eye strain. Overall, having this well-organized workspace helps me maintain a great balance between comfort and productivity at home.",
+      "id": "ota-20261221-1",
+      "addedAt": "2026-12-21"
+    },
+    {
+      "category": "SAIL 시사·업무",
+      "topic": "클라우드 기반 실시간 협업 툴 도입과 소통 방식의 변화",
+      "difficulty": "Level 4 (SAIL 토론형)",
+      "prompt": "Many companies are shifting from traditional email threads to cloud-based real-time collaboration platforms. What are the main benefits of this shift, and what potential challenges might teams face?",
+      "koreanIntent": "전통적 이메일 소통에서 클라우드 협업 툴로의 전환에 따른 장단점 분석 및 의견 제시 (현재/혼합 시제)",
+      "targetTense": "mixed",
+      "targetSeconds": 95,
+      "keywords": [
+        "streamline communication (소통을 간소화하다)",
+        "version control (버전 관리)",
+        "information overload (정보 과부하)"
+      ],
+      "skeleton": [
+        "결론: 클라우드 협업 툴 도입은 업무 속도를 높이는 거대한 트렌드다.",
+        "이유: 실시간 피드백과 투명한 버전 관리로 이메일 지옥에서 벗어날 수 있다.",
+        "반대 관점/도전과제: 그러나 지나친 알림과 정보 과부하로 피로감이 생길 수 있다.",
+        "마무리: 따라서 적절한 가이드라인을 통해 소통 방식을 스마트하게 조율해야 한다."
+      ],
+      "sampleAL": "Shifting from traditional email to cloud-based real-time collaboration tools has profoundly changed how we work. The biggest advantage is that it streamlines communication, allowing teams to share ideas and co-edit documents instantly without endless email chains. It also ensures seamless version control. However, this transition comes with challenges. Employees often suffer from information overload and notification fatigue, which can actually disrupt deep focus. Therefore, companies need to establish clear communication guidelines to maximize efficiency while preventing burnout.",
+      "id": "ota-20261221-2",
+      "addedAt": "2026-12-21"
+    },
     {
       "category": "롤플레이",
       "topic": "사내 구내식당 및 카페 운영 시간 변경 문의",
