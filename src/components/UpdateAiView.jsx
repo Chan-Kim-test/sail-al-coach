@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { generateSailQuestionWithGemini, testGeminiConnection } from '../utils/geminiService';
 import { GIST_TOKEN_CREATE_URL } from '../utils/cloudSync';
+import { getTTSDiagnostics, speakEnglish, TTS_HELP_MESSAGE } from '../utils/tts';
 import {
   GEMINI_MODEL_OPTIONS,
   buildBackupPayload,
@@ -82,6 +83,21 @@ export default function UpdateAiView({
   const [genCategory, setGenCategory] = useState('SAIL 시사·업무');
   const [genTopic, setGenTopic] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [ttsDiag, setTtsDiag] = useState(null);
+  const [ttsTesting, setTtsTesting] = useState(false);
+
+  const handleTtsTest = () => {
+    setTtsTesting(true);
+    setTtsDiag(null);
+    // speak inside the tap gesture; diagnostics load in parallel
+    speakEnglish('Hello! This is your SAIL AL coach. If you can hear me, listening works.', {
+      rate: settings?.ttsRate || 0.95,
+      onStart: () => setTtsDiag((d) => ({ ...(d || {}), heard: true })),
+      onEnd: () => setTtsTesting(false),
+      onError: () => setTtsDiag((d) => ({ ...(d || {}), failed: true })),
+    });
+    getTTSDiagnostics().then((info) => setTtsDiag((d) => ({ ...(d || {}), ...info })));
+  };
   const [genError, setGenError] = useState('');
   const [isTestingGemini, setIsTestingGemini] = useState(false);
   const [geminiTestStatus, setGeminiTestStatus] = useState(null);
@@ -828,6 +844,22 @@ export default function UpdateAiView({
                 <option value={0.95}>0.95x (실전 표준)</option>
                 <option value={1.1}>1.10x (빠르게 도전)</option>
               </select>
+            </div>
+            <div className="field-group">
+              <span className="field-label">듣기(TTS) 음성 테스트</span>
+              <button type="button" className="btn btn-outline btn-sm" onClick={handleTtsTest} disabled={ttsTesting}>
+                {ttsTesting ? '재생 중…' : '🔊 음성 테스트'}
+              </button>
+              {ttsDiag && (
+                <div style={{ marginTop: 6, fontSize: 12, lineHeight: 1.5, color: "var(--text-muted, #64748b)" }}>
+                  {ttsDiag.supported === false
+                    ? '이 브라우저는 TTS를 지원하지 않습니다.'
+                    : ttsDiag.voiceCount !== undefined &&
+                      `음성 ${ttsDiag.voiceCount}개 (영어 ${ttsDiag.englishCount}개) · 사용 음성: ${ttsDiag.voiceName || '기본 엔진(en-US)'}`}
+                  {ttsDiag.heard && <div>✅ 재생 시작됨 — 소리가 안 들리면 미디어 볼륨을 확인하세요.</div>}
+                  {ttsDiag.failed && <div>⚠️ {TTS_HELP_MESSAGE}</div>}
+                </div>
+              )}
             </div>
           </div>
         </div>

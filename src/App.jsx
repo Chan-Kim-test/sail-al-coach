@@ -40,6 +40,7 @@ import {
   saveWeaknessCauses,
 } from './utils/storage';
 import { requestPersistentStorage } from './utils/durableStore';
+import { installTTSUnlock, setTTSErrorHandler } from './utils/tts';
 import {
   fetchLocalFeed,
   fetchRemoteFeed,
@@ -104,9 +105,21 @@ export default function App() {
     setToast(msg);
   }, []);
 
+  // TTS: unlock speech on first tap (Android Chrome autoplay) and surface failures as toasts.
+  useEffect(() => {
+    setTTSErrorHandler(showToast);
+    const handler = installTTSUnlock();
+    return () => {
+      setTTSErrorHandler(null);
+      window.removeEventListener('pointerdown', handler, true);
+      window.removeEventListener('keydown', handler, true);
+    };
+  }, [showToast]);
+
   useEffect(() => {
     if (!toast) return undefined;
-    const t = setTimeout(() => setToast(''), 3400);
+    // Longer messages (e.g. TTS troubleshooting) stay visible longer.
+    const t = setTimeout(() => setToast(''), Math.min(10000, 3400 + toast.length * 35));
     return () => clearTimeout(t);
   }, [toast]);
 

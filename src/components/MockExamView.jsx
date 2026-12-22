@@ -50,10 +50,9 @@ export default function MockExamView({
     setFinished(false);
     const firstQ = questionMap[setObj.questionIds[0]];
     if (firstQ) {
-      setTimeout(() => {
-        speakEnglish(firstQ.prompt, { rate: settings?.ttsRate || 0.95 });
-        setListensUsed(1);
-      }, 300);
+      // Call within the tap gesture so Android Chrome doesn't block auto-play.
+      speakEnglish(firstQ.prompt, { rate: settings?.ttsRate || 0.95 });
+      setListensUsed(1);
     }
   };
 
@@ -80,10 +79,8 @@ export default function MockExamView({
       setPeekHint(false);
       const nextQ = activeQuestions[nextIdx];
       if (nextQ) {
-        setTimeout(() => {
-          speakEnglish(nextQ.prompt, { rate: settings?.ttsRate || 0.95 });
-          setListensUsed(1);
-        }, 250);
+        speakEnglish(nextQ.prompt, { rate: settings?.ttsRate || 0.95 });
+        setListensUsed(1);
       }
     } else {
       setFinished(true);
