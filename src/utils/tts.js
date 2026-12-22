@@ -7,7 +7,12 @@
 //  - utterance objects can be garbage-collected before playback
 //  - speech outside a user gesture (setTimeout auto-play) may be blocked
 
+import { Capacitor, registerPlugin } from '@capacitor/core';
+
+const NativeTts = registerPlugin('NativeTts');
+
 const START_WATCHDOG_MS = 3000;
+const NATIVE_WATCHDOG_MS = 6000;
 const VOICE_WAIT_MS = 1500;
 const CANCEL_GAP_MS = 80;
 const MAX_CHUNK_CHARS = 180;
@@ -21,13 +26,31 @@ let session = 0;
 const liveRefs = { utterance: null }; // module-level ref prevents GC before playback
 let keepAliveTimer = null;
 let watchdogTimer = null;
+let nativeListenersReady = false;
+let activeNative = null;
 
-export function isTTSSupported() {
+function shouldUseNativeTTS() {
+  try {
+    return (
+      typeof window !== 'undefined' &&
+      Capacitor.isNativePlatform() &&
+      Capacitor.getPlatform() === 'android'
+    );
+  } catch {
+    return false;
+  }
+}
+
+function hasWebSpeech() {
   return (
     typeof window !== 'undefined' &&
     'speechSynthesis' in window &&
     typeof window.SpeechSynthesisUtterance !== 'undefined'
   );
+}
+
+export function isTTSSupported() {
+  return shouldUseNativeTTS() || hasWebSpeech();
 }
 
 /** Register a global handler (e.g. App toast) for TTS failures. */
@@ -55,7 +78,7 @@ function readVoices() {
 
 /** Resolve the voice list, waiting for 'voiceschanged' (up to ~1.5 s) on first use. */
 export function ensureVoices() {
-  if (!isTTSSupported()) return Promise.resolve([]);
+  if (shouldUseNativeTTS() || !hasWebSpeech()) return Promise.resolve([]);
   if (readVoices().length) return Promise.resolve(cachedVoices);
   if (voicesPromise) return voicesPromise;
 
@@ -148,11 +171,53 @@ function clearTimers() {
   }
 }
 
+function matchesNativeId(eventId, targetId) {
+  if (!targetId) return false;
+  const id = String(eventId || '');
+  return id === targetId || id.startsWith(`${targetId}-p`);
+}
+
+function ensureNativeListeners() {
+  if (nativeListenersReady || !shouldUseNativeTTS()) return;
+  nativeListenersReady = true;
+
+  NativeTts.addListener('ttsStart', (e) => {
+    const cur = activeNative;
+    if (!cur || cur.finished || !matchesNativeId(e?.utteranceId, cur.id)) return;
+    if (!cur.started) {
+      cur.started = true;
+      if (cur.session === session && watchdogTimer) {
+        clearTimeout(watchdogTimer);
+        watchdogTimer = null;
+      }
+      cur.onStart?.();
+    }
+  }).catch(() => {});
+
+  NativeTts.addListener('ttsDone', (e) => {
+    const cur = activeNative;
+    if (!cur || cur.finished || String(e?.utteranceId || '') !== cur.id) return;
+    cur.finish();
+  }).catch(() => {});
+
+  NativeTts.addListener('ttsError', (e) => {
+    const cur = activeNative;
+    if (!cur || cur.finished || !matchesNativeId(e?.utteranceId, cur.id)) return;
+    const code = e?.code !== undefined ? ` (code=${e.code})` : '';
+    cur.fail(`음성 재생 오류${code}. ${TTS_HELP_MESSAGE}`);
+  }).catch(() => {});
+}
+
 export function stopSpeaking() {
   session += 1;
   clearTimers();
   liveRefs.utterance = null;
-  if (isTTSSupported()) {
+  if (shouldUseNativeTTS()) {
+    activeNative = null;
+    NativeTts.stop().catch(() => {});
+    return;
+  }
+  if (hasWebSpeech()) {
     try {
       window.speechSynthesis.cancel();
     } catch {
@@ -166,7 +231,7 @@ export function stopSpeaking() {
  * Safe to call many times; only the first call does work.
  */
 export function unlockTTS() {
-  if (unlocked || !isTTSSupported()) return;
+  if (shouldUseNativeTTS() || unlocked || !hasWebSpeech()) return;
   unlocked = true;
   try {
     const synth = window.speechSynthesis;
@@ -184,7 +249,7 @@ export function unlockTTS() {
 
 /** Install one-time listeners that unlock TTS on the first user tap/key. */
 export function installTTSUnlock() {
-  if (typeof window === 'undefined' || !isTTSSupported()) return () => {};
+  if (typeof window === 'undefined' || shouldUseNativeTTS() || !hasWebSpeech()) return () => {};
   const handler = () => {
     unlockTTS();
     window.removeEventListener('pointerdown', handler, true);
@@ -202,7 +267,57 @@ export function installTTSUnlock() {
  * @param {{rate?:number,onStart?:Function,onEnd?:Function,onError?:Function}} opts
  */
 export function speakEnglish(text, { rate = 0.95, onStart, onEnd, onError } = {}) {
-  if (!isTTSSupported()) {
+  if (shouldUseNativeTTS()) {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) {
+      if (onEnd) onEnd();
+      return;
+    }
+
+    ensureNativeListeners();
+    stopSpeaking();
+    const mySession = session;
+    const uttId = String(mySession);
+
+    const entry = {
+      id: uttId,
+      session: mySession,
+      started: false,
+      finished: false,
+      onStart,
+      finish() {
+        if (entry.finished) return;
+        entry.finished = true;
+        if (activeNative === entry) activeNative = null;
+        if (entry.session === session) clearTimers();
+        if (onEnd) onEnd();
+      },
+      fail(message) {
+        if (entry.finished) return;
+        reportError(message, onError);
+        entry.finish();
+      },
+    };
+    activeNative = entry;
+
+    watchdogTimer = setTimeout(() => {
+      if (mySession !== session || entry.started || entry.finished) return;
+      entry.fail(`음성이 재생되지 않습니다. ${TTS_HELP_MESSAGE}`);
+    }, NATIVE_WATCHDOG_MS);
+
+    NativeTts.speak({
+      text: clean,
+      rate: Number(rate) > 0 ? Number(rate) : 0.95,
+      utteranceId: uttId,
+    }).catch((err) => {
+      if (mySession !== session || entry.finished) return;
+      const reason = err?.message ? ` (${err.message})` : '';
+      entry.fail(`안드로이드 음성 재생을 시작하지 못했습니다${reason}. ${TTS_HELP_MESSAGE}`);
+    });
+    return;
+  }
+
+  if (!hasWebSpeech()) {
     reportError('이 브라우저는 음성 읽기(TTS)를 지원하지 않습니다. Chrome 최신 버전에서 열어 주세요.', onError);
     if (onEnd) onEnd();
     return;
@@ -355,7 +470,14 @@ export function speakEnglish(text, { rate = 0.95, onStart, onEnd, onError } = {}
 
 /** Diagnostics for the settings "음성 테스트" button. */
 export async function getTTSDiagnostics() {
-  if (!isTTSSupported()) return { supported: false, voiceCount: 0, englishCount: 0, voiceName: null };
+  if (shouldUseNativeTTS()) {
+    try {
+      return await NativeTts.getDiagnostics();
+    } catch {
+      return { supported: false, native: true, voiceCount: 0, englishCount: 0, voiceName: null };
+    }
+  }
+  if (!hasWebSpeech()) return { supported: false, voiceCount: 0, englishCount: 0, voiceName: null };
   const voices = await ensureVoices();
   const english = voices.filter((v) => String(v.lang || '').toLowerCase().startsWith('en'));
   const v = pickEnglishVoice(voices);

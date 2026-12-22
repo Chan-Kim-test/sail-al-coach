@@ -855,7 +855,7 @@ export default function UpdateAiView({
                   {ttsDiag.supported === false
                     ? '이 브라우저는 TTS를 지원하지 않습니다.'
                     : ttsDiag.voiceCount !== undefined &&
-                      `음성 ${ttsDiag.voiceCount}개 (영어 ${ttsDiag.englishCount}개) · 사용 음성: ${ttsDiag.voiceName || '기본 엔진(en-US)'}`}
+                      `음성 ${ttsDiag.voiceCount}개 (영어 ${ttsDiag.englishCount}개)${ttsDiag.native ? ' (Android 네이티브)' : ''} · 사용 음성: ${ttsDiag.voiceName || '기본 엔진(en-US)'}`}
                   {ttsDiag.heard && <div>✅ 재생 시작됨 — 소리가 안 들리면 미디어 볼륨을 확인하세요.</div>}
                   {ttsDiag.failed && <div>⚠️ {TTS_HELP_MESSAGE}</div>}
                 </div>
