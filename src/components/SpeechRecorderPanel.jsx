@@ -52,6 +52,7 @@ function getSttStatusLabel(status) {
 export default function SpeechRecorderPanel({
   question,
   settings,
+  customKeyword = '',
   maxSeconds = 120,
   compact = false,
   selectedCause = '',
@@ -761,6 +762,7 @@ export default function SpeechRecorderPanel({
         metrics: currentAnalysis,
         apiKey: settings.geminiApiKey,
         model: settings.geminiModel,
+        customKeyword,
       });
       if (!mountedRef.current) return;
       setAiResult(res);

@@ -297,14 +297,25 @@ async function callGemini({
   throw lastError || new Error('Gemini API 요청에 실패했습니다.');
 }
 
-export async function evaluateWithGemini({ question, transcript, metrics, apiKey, model }) {
+export async function evaluateWithGemini({
+  question,
+  transcript,
+  metrics,
+  apiKey,
+  model,
+  customKeyword = '',
+}) {
+  const kwNote = String(customKeyword || '').trim();
+  const customKwSection = kwNote
+    ? `\n[학습자가 미리 메모한 내 실제 경험 키워드]\n${kwNote}\n(slowSpeakerRewrite를 작성할 때 위 실제 경험 키워드를 최대한 자연스럽게 반영해 주세요.)\n`
+    : '';
   const prompt = `당신은 삼성 사내 AI 영어 말하기 시험(SAIL) 및 ACTFL OPIc AL 전문 1:1 코치입니다.
 학습자는 한국어 말투도 느리고 스크립트 통암기를 못 하며, 기존 OPIc IH에서 SAIL AL 취득을 목표로 합니다.
 따라서 화려한 암기식 표현 대신, '느리지만 또박또박하고 시제가 정확하며 문단 연결이 자연스러운 AL 답변' 기준으로 평가해 주세요.
 
 [문제]
 ${question.prompt}
-(의도: ${question.koreanIntent}, 핵심 시제: ${question.targetTense})
+(의도: ${question.koreanIntent}, 핵심 시제: ${question.targetTense})${customKwSection}
 
 [학습자 발화 STT 텍스트]
 ${transcript}

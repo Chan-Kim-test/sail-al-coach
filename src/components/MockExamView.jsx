@@ -13,6 +13,7 @@ import { speakEnglish } from '../utils/tts';
 export default function MockExamView({
   feed,
   settings,
+  customKeywords = {},
   weaknessCauses = {},
   onSetWeaknessCause,
   onSaveResult,
@@ -40,6 +41,7 @@ export default function MockExamView({
   }, [activeSet, questionMap]);
 
   const currentQ = activeQuestions[stepIdx];
+  const myKwText = currentQ ? customKeywords[currentQ.id] || '' : '';
 
   const startMockSet = (setObj) => {
     setActiveSet(setObj);
@@ -229,13 +231,23 @@ export default function MockExamView({
           <p className="prompt-en">{currentQ.prompt}</p>
 
           {peekHint && (
-            <div className="keyword-grid">
-              {(currentQ.keywords || []).map((kw) => (
-                <span key={kw} className="keyword-chip">
-                  {kw}
-                </span>
-              ))}
-            </div>
+            <>
+              {myKwText.trim() && (
+                <div
+                  className="alert-box alert-info"
+                  style={{ marginBottom: 8, padding: '8px 10px', fontSize: 13 }}
+                >
+                  <strong>📝 내 경험 키워드:</strong> {myKwText.trim()}
+                </div>
+              )}
+              <div className="keyword-grid">
+                {(currentQ.keywords || []).map((kw) => (
+                  <span key={kw} className="keyword-chip">
+                    {kw}
+                  </span>
+                ))}
+              </div>
+            </>
           )}
         </section>
 
@@ -243,6 +255,7 @@ export default function MockExamView({
           key={currentQ.id}
           question={currentQ}
           settings={settings}
+          customKeyword={myKwText}
           maxSeconds={120}
           compact
           selectedCause={weaknessCauses?.[currentQ.id] || ''}

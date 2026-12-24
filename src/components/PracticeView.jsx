@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -25,6 +25,137 @@ const TENSE_LABEL = {
   past: '과거 시제 필수 (-ed 주의!)',
   mixed: '과거 ↔ 현재 시제 전환 핵심',
 };
+
+function MyKeywordMemo({ questionId, savedValue, onSave }) {
+  const initial = savedValue || '';
+  const [draft, setDraft] = useState(initial);
+  const [prevSaved, setPrevSaved] = useState(initial);
+  const [saveState, setSaveState] = useState('saved'); // 'saved' | 'typing'
+
+  const draftRef = useRef(initial);
+  const lastSavedRef = useRef(initial);
+  const timerRef = useRef(null);
+  const composingRef = useRef(false);
+  const onSaveRef = useRef(onSave);
+
+  useEffect(() => {
+    onSaveRef.current = onSave;
+  }, [onSave]);
+
+  if (initial !== prevSaved) {
+    setPrevSaved(initial);
+    if (saveState === 'saved') {
+      setDraft(initial);
+    }
+  }
+
+  useEffect(() => {
+    if (saveState === 'saved') {
+      draftRef.current = initial;
+      lastSavedRef.current = initial;
+    }
+  }, [initial, saveState]);
+
+  const flush = (value) => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    if (value !== lastSavedRef.current) {
+      lastSavedRef.current = value;
+      onSaveRef.current?.(questionId, value);
+    }
+    setSaveState('saved');
+  };
+
+  const scheduleFlush = (value) => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+    }
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null;
+      if (value !== lastSavedRef.current) {
+        lastSavedRef.current = value;
+        onSaveRef.current?.(questionId, value);
+      }
+      setSaveState('saved');
+    }, 500);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+      if (draftRef.current !== lastSavedRef.current) {
+        lastSavedRef.current = draftRef.current;
+        onSaveRef.current?.(questionId, draftRef.current);
+      }
+    };
+  }, [questionId]);
+
+  const handleChange = (e) => {
+    const val = e.target.value;
+    draftRef.current = val;
+    setDraft(val);
+    setSaveState('typing');
+    if (!composingRef.current) {
+      scheduleFlush(val);
+    }
+  };
+
+  const handleCompositionStart = () => {
+    composingRef.current = true;
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  };
+
+  const handleCompositionEnd = (e) => {
+    composingRef.current = false;
+    const val = e.target.value;
+    draftRef.current = val;
+    setDraft(val);
+    setSaveState('typing');
+    scheduleFlush(val);
+  };
+
+  const handleBlur = () => {
+    composingRef.current = false;
+    flush(draftRef.current);
+  };
+
+  return (
+    <div className="field-group">
+      <div className="row-between" style={{ gap: 8, flexWrap: 'wrap' }}>
+        <label htmlFor="my-keywords-input" className="field-label" style={{ marginBottom: 0 }}>
+          내 실제 경험 키워드 3개만 메모 (통암기 X)
+        </label>
+        <span
+          style={{
+            fontSize: 11.5,
+            color: saveState === 'typing' ? 'var(--accent, #2563eb)' : 'var(--text-muted)',
+          }}
+        >
+          {saveState === 'typing' ? '입력 중…' : '저장됨 ✓ · AI 교정·모의고사 반영'}
+        </span>
+      </div>
+      <textarea
+        id="my-keywords-input"
+        className="transcript-area"
+        style={{ minHeight: 84, fontFamily: 'var(--font-sans)' }}
+        placeholder="예: 1) 분당 탄천 산책로  2) 작년 겨울 보일러 고장  3) 관리소 전화해서 해결"
+        value={draft}
+        onChange={handleChange}
+        onCompositionStart={handleCompositionStart}
+        onCompositionEnd={handleCompositionEnd}
+        onBlur={handleBlur}
+      />
+    </div>
+  );
+}
 
 export default function PracticeView({
   feed,
@@ -414,19 +545,12 @@ export default function PracticeView({
             )}
 
             {hintMode === 'mykeys' && (
-              <div className="field-group">
-                <label htmlFor="my-keywords-input" className="field-label">
-                  내 실제 경험 키워드 3개만 메모 (자동 저장 · 통암기 X)
-                </label>
-                <textarea
-                  id="my-keywords-input"
-                  className="transcript-area"
-                  style={{ minHeight: 84, fontFamily: 'var(--font-sans)' }}
-                  placeholder="예: 1) 분당 탄천 산책로  2) 작년 겨울 보일러 고장  3) 관리소 전화해서 해결"
-                  value={myKwText}
-                  onChange={(e) => onSaveCustomKeyword(current.id, e.target.value)}
-                />
-              </div>
+              <MyKeywordMemo
+                key={current.id}
+                questionId={current.id}
+                savedValue={myKwText}
+                onSave={onSaveCustomKeyword}
+              />
             )}
 
             {hintMode === 'sample' && (
@@ -449,6 +573,15 @@ export default function PracticeView({
                 </div>
               </div>
             )}
+
+            {hintMode !== 'mykeys' && myKwText.trim() && (
+              <div
+                className="alert-box alert-info"
+                style={{ marginTop: 10, padding: '8px 10px', fontSize: 12.5 }}
+              >
+                <strong>📝 내 경험 메모:</strong> {myKwText.trim()}
+              </div>
+            )}
           </section>
 
           {/* Live Recorder & STT Diagnostics */}
@@ -456,6 +589,7 @@ export default function PracticeView({
             key={current.id}
             question={current}
             settings={settings}
+            customKeyword={myKwText}
             selectedCause={weaknessCauses?.[current.id] || ''}
             onSelectCause={(causeKey) => onSetWeaknessCause?.(current.id, causeKey)}
             onSaveResult={onSaveResult}

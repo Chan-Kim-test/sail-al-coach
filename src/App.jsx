@@ -338,8 +338,16 @@ export default function App() {
   };
 
   const handleSaveCustomKeyword = (questionId, text) => {
+    const prevText = latestStateRef.current?.customKeywords?.[questionId] || '';
+    if (prevText === text) return;
     setCustomKeywords((prev) => {
-      const next = { ...prev, [questionId]: text };
+      if ((prev[questionId] || '') === text) return prev;
+      const next = { ...prev };
+      if (text.trim()) {
+        next[questionId] = text;
+      } else {
+        delete next[questionId];
+      }
       saveCustomKeywords(next);
       return next;
     });
@@ -672,6 +680,7 @@ export default function App() {
           <MockExamView
             feed={feed}
             settings={settings}
+            customKeywords={customKeywords}
             weaknessCauses={weaknessCauses}
             onSetWeaknessCause={handleSetWeaknessCause}
             onSaveResult={handleSaveResult}
