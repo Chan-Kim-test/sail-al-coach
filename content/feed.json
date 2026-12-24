@@ -1,7 +1,15 @@
 {
-  "version": "2026.12.21",
-  "updatedAt": "2026-12-21",
+  "version": "2026.12.23",
+  "updatedAt": "2026.12.23",
   "changelog": [
+    {
+      "version": "2026.12.23",
+      "date": "2026-12-23",
+      "highlights": [
+        "가이드 탭 필러에 'AL 필수 시그널 표현 (핵심)' 6종(f21~f26) 추가 — 과거/현재 대비(used to), 과거 스토리 트리거, 롤플레이 정중한 질문·대안 제시 포함",
+        "SAIL 등급 체계 표에 OPIc(AL 상한) 대비 SAIL 확장 등급(AL → AM · AH · S) 설명 보강"
+      ]
+    },
     {
       "version": "2026.12.21",
       "date": "2026-12-21",
@@ -64,7 +72,7 @@
         {
           "item": "등급 체계",
           "opic": "ACTFL (NL ~ AL)",
-          "sail": "ACTFL (NL ~ AL, 상위 단계 OPI급 확장 평가)"
+          "sail": "ACTFL (NL ~ AL + 상위 AM · AH · S 등급까지 확장, AL이 Advanced 입구)"
         },
         {
           "item": "장점 / 특징",
@@ -367,6 +375,54 @@
       "korean": "전체적으로 완벽하진 않았지만, 값진 교훈을 줬어요.",
       "usage": "문제 경험/실수/돌발 질문 마무리 만능 문장",
       "pace": "차분하게"
+    },
+    {
+      "id": "f21",
+      "category": "AL 필수 시그널 표현 (핵심)",
+      "english": "Overall, I'd say it's one of my favorite routines, mainly because...",
+      "korean": "전체적으로 가장 좋아하는 일상 중 하나예요, 주된 이유는...",
+      "usage": "첫 문장에서 결론 + 이유 구조를 한 번에 열어 AL 문단 신호 주기",
+      "pace": "또박또박 안정적으로"
+    },
+    {
+      "id": "f22",
+      "category": "AL 필수 시그널 표현 (핵심)",
+      "english": "I still remember one time when I went there and had such a memorable experience.",
+      "korean": "한 번 거기 갔다가 정말 기억에 남는 경험을 했던 게 아직도 생생해요.",
+      "usage": "과거 경험·콤보 3번 질문에서 과거 시제(-ed)로 자연스럽게 전환하는 트리거",
+      "pace": "과거 동사(-ed) 끝소리 명확하게"
+    },
+    {
+      "id": "f23",
+      "category": "AL 필수 시그널 표현 (핵심)",
+      "english": "I used to do it quite often, but these days I usually prefer something calmer.",
+      "korean": "예전에는 꽤 자주 했는데, 요즘에는 보통 좀 더 차분한 걸 선호해요.",
+      "usage": "과거 습관(used to) vs 현재 습관(usually) 대비 — ACTFL AL 핵심 시제 전환 패턴",
+      "pace": "used to / these days에 강세"
+    },
+    {
+      "id": "f24",
+      "category": "AL 필수 시그널 표현 (핵심)",
+      "english": "The biggest difference between the past and now is that...",
+      "korean": "과거와 지금의 가장 큰 차이점은 ...라는 거예요.",
+      "usage": "변화·비교 질문에서 문장 나열을 벗어나 명사절(that) 복문 구조 보여주기",
+      "pace": "천천히 끊어 읽기"
+    },
+    {
+      "id": "f25",
+      "category": "AL 필수 시그널 표현 (핵심)",
+      "english": "Could you tell me a bit more about it? I was wondering if...",
+      "korean": "그거에 대해 좀 더 알려주실 수 있나요? 혹시 ...인지 궁금해서요.",
+      "usage": "롤플레이 11번(정보 질문)에서 단순 What/When 대신 정중한 간접의문문 사용",
+      "pace": "부드럽고 정중한 억양"
+    },
+    {
+      "id": "f26",
+      "category": "AL 필수 시그널 표현 (핵심)",
+      "english": "I'm really sorry, but it turns out that I can't make it. Instead, how about...?",
+      "korean": "정말 죄송한데, 결국 못 가게 됐어요. 대신에 ...하는 건 어떨까요?",
+      "usage": "롤플레이 12번(돌발 문제)에서 사과 → 상황 설명 → 대안 제시를 한 흐름으로 처리",
+      "pace": "침착하고 또박또박"
     }
   ],
   "frames": [
