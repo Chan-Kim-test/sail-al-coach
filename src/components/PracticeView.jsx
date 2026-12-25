@@ -28,12 +28,12 @@ const TENSE_LABEL = {
 
 function MyKeywordMemo({ questionId, savedValue, onSave }) {
   const initial = savedValue || '';
-  const [draft, setDraft] = useState(initial);
-  const [prevSaved, setPrevSaved] = useState(initial);
-  const [saveState, setSaveState] = useState('saved'); // 'saved' | 'typing'
+  const [isDirty, setIsDirty] = useState(false);
 
-  const draftRef = useRef(initial);
+  const textareaRef = useRef(null);
+  const latestTextRef = useRef(initial);
   const lastSavedRef = useRef(initial);
+  const dirtyRef = useRef(false);
   const timerRef = useRef(null);
   const composingRef = useRef(false);
   const onSaveRef = useRef(onSave);
@@ -42,44 +42,50 @@ function MyKeywordMemo({ questionId, savedValue, onSave }) {
     onSaveRef.current = onSave;
   }, [onSave]);
 
-  if (initial !== prevSaved) {
-    setPrevSaved(initial);
-    if (saveState === 'saved') {
-      setDraft(initial);
-    }
-  }
-
   useEffect(() => {
-    if (saveState === 'saved') {
-      draftRef.current = initial;
-      lastSavedRef.current = initial;
+    const incoming = savedValue || '';
+    const el = textareaRef.current;
+    if (el && document.activeElement !== el && !dirtyRef.current) {
+      el.value = incoming;
+      latestTextRef.current = incoming;
+      lastSavedRef.current = incoming;
     }
-  }, [initial, saveState]);
+  }, [savedValue]);
 
-  const flush = (value) => {
+  const flush = () => {
     if (timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
-    if (value !== lastSavedRef.current) {
-      lastSavedRef.current = value;
-      onSaveRef.current?.(questionId, value);
+    const val = textareaRef.current ? textareaRef.current.value : latestTextRef.current;
+    latestTextRef.current = val;
+    if (val !== lastSavedRef.current) {
+      lastSavedRef.current = val;
+      onSaveRef.current?.(questionId, val);
     }
-    setSaveState('saved');
+    if (dirtyRef.current) {
+      dirtyRef.current = false;
+      setIsDirty(false);
+    }
   };
 
-  const scheduleFlush = (value) => {
+  const scheduleFlush = () => {
     if (timerRef.current) {
       clearTimeout(timerRef.current);
     }
     timerRef.current = setTimeout(() => {
       timerRef.current = null;
-      if (value !== lastSavedRef.current) {
-        lastSavedRef.current = value;
-        onSaveRef.current?.(questionId, value);
+      const val = textareaRef.current ? textareaRef.current.value : latestTextRef.current;
+      latestTextRef.current = val;
+      if (val !== lastSavedRef.current) {
+        lastSavedRef.current = val;
+        onSaveRef.current?.(questionId, val);
       }
-      setSaveState('saved');
-    }, 500);
+      if (dirtyRef.current) {
+        dirtyRef.current = false;
+        setIsDirty(false);
+      }
+    }, 600);
   };
 
   useEffect(() => {
@@ -88,20 +94,21 @@ function MyKeywordMemo({ questionId, savedValue, onSave }) {
         clearTimeout(timerRef.current);
         timerRef.current = null;
       }
-      if (draftRef.current !== lastSavedRef.current) {
-        lastSavedRef.current = draftRef.current;
-        onSaveRef.current?.(questionId, draftRef.current);
+      if (latestTextRef.current !== lastSavedRef.current) {
+        lastSavedRef.current = latestTextRef.current;
+        onSaveRef.current?.(questionId, latestTextRef.current);
       }
     };
   }, [questionId]);
 
-  const handleChange = (e) => {
-    const val = e.target.value;
-    draftRef.current = val;
-    setDraft(val);
-    setSaveState('typing');
+  const handleInput = (e) => {
+    latestTextRef.current = e.target.value;
+    if (!dirtyRef.current) {
+      dirtyRef.current = true;
+      setIsDirty(true);
+    }
     if (!composingRef.current) {
-      scheduleFlush(val);
+      scheduleFlush();
     }
   };
 
@@ -115,16 +122,13 @@ function MyKeywordMemo({ questionId, savedValue, onSave }) {
 
   const handleCompositionEnd = (e) => {
     composingRef.current = false;
-    const val = e.target.value;
-    draftRef.current = val;
-    setDraft(val);
-    setSaveState('typing');
-    scheduleFlush(val);
+    latestTextRef.current = e.target.value;
+    scheduleFlush();
   };
 
   const handleBlur = () => {
     composingRef.current = false;
-    flush(draftRef.current);
+    flush();
   };
 
   return (
@@ -136,19 +140,20 @@ function MyKeywordMemo({ questionId, savedValue, onSave }) {
         <span
           style={{
             fontSize: 11.5,
-            color: saveState === 'typing' ? 'var(--accent, #2563eb)' : 'var(--text-muted)',
+            color: isDirty ? 'var(--accent, #2563eb)' : 'var(--text-muted)',
           }}
         >
-          {saveState === 'typing' ? '입력 중…' : '저장됨 ✓ · AI 교정·모의고사 반영'}
+          {isDirty ? '입력 중…' : '저장됨 ✓ · AI 교정·모의고사 반영'}
         </span>
       </div>
       <textarea
+        ref={textareaRef}
         id="my-keywords-input"
         className="transcript-area"
         style={{ minHeight: 84, fontFamily: 'var(--font-sans)' }}
         placeholder="예: 1) 분당 탄천 산책로  2) 작년 겨울 보일러 고장  3) 관리소 전화해서 해결"
-        value={draft}
-        onChange={handleChange}
+        defaultValue={initial}
+        onInput={handleInput}
         onCompositionStart={handleCompositionStart}
         onCompositionEnd={handleCompositionEnd}
         onBlur={handleBlur}
