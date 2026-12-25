@@ -26,6 +26,37 @@ import {
 } from '../utils/sttHelper';
 import { speakEnglish, stopSpeaking } from '../utils/tts';
 
+const SAIL_COMPETENCY_META = [
+  { key: 'fluency', label: 'Fluency', ko: '유창성 · 멈춤/반복' },
+  { key: 'grammar', label: 'Grammar', ko: '문법 정확도' },
+  { key: 'vocabulary', label: 'Vocabulary', ko: '어휘 · 표현력' },
+  { key: 'coherence', label: 'Coherence', ko: '논리 · 전환어' },
+];
+
+const SAIL_ERROR_META = [
+  { key: 'tense', label: 'Tense', ko: '시제' },
+  { key: 'svAgreement', label: 'S-V agreement', ko: '수 일치' },
+  { key: 'plurals', label: 'Plurals', ko: '복수형 -s' },
+  { key: 'prepositions', label: 'Prepositions', ko: '전치사' },
+  { key: 'articles', label: 'Articles', ko: '관사 a/the' },
+];
+
+function isErrorClean(text) {
+  const s = String(text || '').trim();
+  return s.startsWith('양호') || s.startsWith('없음') || s.startsWith('문제 없음');
+}
+
+function getLevelStyle(level) {
+  const lv = String(level || '').trim();
+  if (lv === 'AL') {
+    return { color: 'var(--success)', background: 'var(--success-soft)' };
+  }
+  if (lv === 'IH+') {
+    return { color: 'var(--accent, #2563eb)', background: 'rgba(37, 99, 235, 0.1)' };
+  }
+  return { color: '#b45309', background: 'rgba(217, 119, 6, 0.14)' };
+}
+
 function formatTime(sec) {
   const m = Math.floor(sec / 60);
   const s = sec % 60;
@@ -1059,6 +1090,12 @@ export default function SpeechRecorderPanel({
             <strong>시제 점검:</strong> {analysis.tenseFeedback}
           </div>
 
+          {Array.isArray(analysis.stutterRepeats) && analysis.stutterRepeats.length > 0 && (
+            <div className="alert-box alert-warning" style={{ marginTop: 8, fontSize: 12.5 }}>
+              <strong>연속 반복 감지:</strong> {analysis.stutterRepeats.join(', ')} — 다음 말 생각할 때 같은 단어 반복 대신 필러 1개로 넘어가세요.
+            </div>
+          )}
+
           <div className="stack-sm" style={{ marginTop: 12 }}>
             <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--bg-navy)' }}>
               느린 화자 AL 도약 피드백
@@ -1172,13 +1209,114 @@ export default function SpeechRecorderPanel({
             </div>
           )}
 
-          <div className="stack-sm" style={{ marginTop: 12 }}>
+          {aiResult.competencies && (
+            <div className="stack-sm" style={{ marginTop: 14 }}>
+              <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--bg-navy)' }}>
+                SAIL 공식 4대 영역 진단
+              </div>
+              <div className="stack-sm" style={{ gap: 6 }}>
+                {SAIL_COMPETENCY_META.map(({ key, label, ko }) => {
+                  const comp = aiResult.competencies[key];
+                  if (!comp) return null;
+                  const lvStyle = getLevelStyle(comp.level);
+                  return (
+                    <div
+                      key={key}
+                      className="step-card"
+                      style={{ padding: '8px 10px', marginTop: 0 }}
+                    >
+                      <div className="row-between" style={{ gap: 8 }}>
+                        <span style={{ fontSize: 12.5, fontWeight: 800, color: 'var(--bg-navy)' }}>
+                          {label}{' '}
+                          <span style={{ fontWeight: 500, color: 'var(--text-muted)', fontSize: 11.5 }}>
+                            ({ko})
+                          </span>
+                        </span>
+                        <span
+                          style={{
+                            ...lvStyle,
+                            fontSize: 11,
+                            fontWeight: 800,
+                            padding: '2px 8px',
+                            borderRadius: 999,
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {comp.level}
+                        </span>
+                      </div>
+                      {comp.commentKo && (
+                        <div className="step-card-tip" style={{ marginTop: 4 }}>
+                          {comp.commentKo}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {aiResult.errorAnalysis && (
+            <div className="stack-sm" style={{ marginTop: 14 }}>
+              <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--bg-navy)' }}>
+                SAIL 5대 핵심 오류 체크
+              </div>
+              <div className="stack-sm" style={{ gap: 5 }}>
+                {SAIL_ERROR_META.map(({ key, label, ko }) => {
+                  const val = String(aiResult.errorAnalysis[key] || '양호');
+                  const clean = isErrorClean(val);
+                  return (
+                    <div
+                      key={key}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: 8,
+                        padding: '7px 10px',
+                        borderRadius: 8,
+                        fontSize: 12.5,
+                        lineHeight: 1.45,
+                        background: clean ? 'var(--success-soft)' : 'rgba(217, 119, 6, 0.1)',
+                        color: 'var(--text-primary)',
+                      }}
+                    >
+                      <span aria-hidden="true">{clean ? '✅' : '⚠️'}</span>
+                      <span>
+                        <strong style={{ color: 'var(--bg-navy)' }}>{label}</strong>{' '}
+                        <span style={{ color: 'var(--text-muted)', fontSize: 11.5 }}>({ko})</span>
+                        : {val}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="stack-sm" style={{ marginTop: 14 }}>
             <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--bg-navy)' }}>
               시제 · 문법 · 어감 교정
             </div>
             {Array.isArray(aiResult.grammarFixes) && aiResult.grammarFixes.length > 0 ? (
               aiResult.grammarFixes.map((fix, i) => (
                 <div key={i} className="step-card">
+                  {fix.errorType && (
+                    <span
+                      style={{
+                        display: 'inline-block',
+                        fontSize: 10.5,
+                        fontWeight: 700,
+                        padding: '2px 7px',
+                        borderRadius: 999,
+                        marginBottom: 4,
+                        background: 'var(--bg-subtle)',
+                        color: 'var(--bg-navy)',
+                      }}
+                    >
+                      {fix.errorType}
+                    </span>
+                  )}
                   <div className="en-text" style={{ fontSize: 12.5, color: 'var(--danger)', textDecoration: 'line-through' }}>
                     {fix.before}
                   </div>

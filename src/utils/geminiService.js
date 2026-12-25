@@ -309,9 +309,19 @@ export async function evaluateWithGemini({
   const customKwSection = kwNote
     ? `\n[학습자가 미리 메모한 내 실제 경험 키워드]\n${kwNote}\n(slowSpeakerRewrite를 작성할 때 위 실제 경험 키워드를 최대한 자연스럽게 반영해 주세요.)\n`
     : '';
-  const prompt = `당신은 삼성 사내 AI 영어 말하기 시험(SAIL) 및 ACTFL OPIc AL 전문 1:1 코치입니다.
-학습자는 한국어 말투도 느리고 스크립트 통암기를 못 하며, 기존 OPIc IH에서 SAIL AL 취득을 목표로 합니다.
-따라서 화려한 암기식 표현 대신, '느리지만 또박또박하고 시제가 정확하며 문단 연결이 자연스러운 AL 답변' 기준으로 평가해 주세요.
+  const markerList = Array.isArray(metrics?.matchedMarkers) && metrics.matchedMarkers.length > 0
+    ? metrics.matchedMarkers.join(', ')
+    : '없음';
+  const stutterList = Array.isArray(metrics?.stutterRepeats) && metrics.stutterRepeats.length > 0
+    ? metrics.stutterRepeats.join(', ')
+    : '없음';
+  const repeatList = Array.isArray(metrics?.repeatedWords) && metrics.repeatedWords.length > 0
+    ? metrics.repeatedWords.join(', ')
+    : '없음';
+
+  const prompt = `당신은 삼성 사내 AI 영어 말하기 시험(SAIL / 멀티캠퍼스 공식 리포트 기준) 및 ACTFL AL 전문 1:1 코치입니다.
+학습자는 한국어 말투도 느리고 스크립트 통암기를 못 하며, 기존 OPIc/SAIL IH에서 AL 취득을 목표로 합니다.
+공식 SAIL 리포트의 4대 영역(Fluency·Grammar·Vocabulary·Coherence)과 5대 핵심 오류(Tense·S-V agreement·Plurals·Prepositions·Articles) 기준으로 엄격하고 실전적으로 진단해 주세요.
 
 [문제]
 ${question.prompt}
@@ -321,11 +331,20 @@ ${question.prompt}
 ${transcript}
 
 [측정 지표]
-단어 수: ${metrics.wordCount}, 속도: ${metrics.wpm} WPM, 최장 침묵: ${metrics.longestSilenceSec}초
+- 단어 수: ${metrics.wordCount}단어, 속도: ${metrics.wpm} WPM
+- 최장 침묵: ${metrics.longestSilenceSec}초, 2.5초 이상 멈춤: ${metrics.pauseCount ?? 0}회
+- 사용된 전환 연결어: ${markerList}
+- 연속 반복 표현(말 더듬/계획 중 반복): ${stutterList}
+- 과다 반복 단어: ${repeatList}
 
 주의:
-- 발화가 10~40단어로 짧더라도 절대 빈 배열을 주지 말고, strengths 1~2개와 grammarFixes 1~3개(문법/시제 교정 또는 자연스러운 AL 표현 확장)를 꼭 채워 주세요.
-- slowSpeakerRewrite는 학습자의 원래 내용을 살려 천천히 말하기 쉬운 단어와 4단 구조(결론→이유→경험→마무리)로 95~120단어로 작성하세요.
+- 발화가 10~40단어로 짧더라도 절대 빈 배열을 주지 말고, strengths 1~2개와 grammarFixes 2~4개를 꼭 채워 주세요.
+- grammarFixes에서는 공식 5대 오류(Tense, S-V agreement, Plurals, Prepositions, Articles)와 단순 연결어(and/so/but) 개선(Coherence)을 최우선으로 잡아 주세요.
+- slowSpeakerRewrite(95~120단어)는 다음 4가지 원칙을 반드시 지키세요:
+  1) 복잡한 복문을 피하고 짧고 명확한 문장으로 쪼갤 것 (문법 오류 방지)
+  2) and/so/but 반복 대신 On top of that, However, For instance, So overall 중 2~3개로 전환할 것
+  3) 관사(a/the), 전치사(go to the park, listen to music), 복수형(-s), 시제·수일치를 완벽히 맞출 것
+  4) 학습자의 원래 내용과 실제 경험 키워드를 최대한 살릴 것
 
 반드시 아래 JSON 형식으로만 응답하세요:
 {
@@ -333,10 +352,28 @@ ${transcript}
   "nhRisk": "낮음 | 주의 | 높음",
   "summaryKo": "전체 평가 2문장 (격려 + IH→AL 핵심 포인트)",
   "strengths": ["잘한 점 1", "잘한 점 2"],
+  "competencies": {
+    "fluency": { "level": "AL | IH+ | IH | 보완필요", "commentKo": "긴 멈춤(pausing)과 같은 단어/구 반복 여부에 대한 1줄 진단" },
+    "grammar": { "level": "AL | IH+ | IH | 보완필요", "commentKo": "복잡한 문장 오류 및 5대 문법 정확도 1줄 진단" },
+    "vocabulary": { "level": "AL | IH+ | IH | 보완필요", "commentKo": "표현 반복·우회(돌려 말하기) 여부 및 일상 어휘 진단" },
+    "coherence": { "level": "AL | IH+ | IH | 보완필요", "commentKo": "and/so/but 탈출 및 논리 전환어 활용 진단" }
+  },
+  "errorAnalysis": {
+    "tense": "양호 또는 시제 흔들림(Tense) 구체적 1줄 진단",
+    "svAgreement": "양호 또는 수 일치(S-V agreement) 구체적 1줄 진단",
+    "plurals": "양호 또는 복수형(Plurals -s) 누락 1줄 진단",
+    "prepositions": "양호 또는 전치사(Prepositions) 누락/혼동 1줄 진단",
+    "articles": "양호 또는 관사(a/the/Ø) 누락/오류 1줄 진단"
+  },
   "grammarFixes": [
-    { "before": "원래 표현", "after": "교정된 자연스러운 표현", "reasonKo": "시제/수일치/어감 교정 이유" }
+    {
+      "errorType": "Tense | S-V agreement | Plurals | Prepositions | Articles | Coherence | Fluency",
+      "before": "원래 표현",
+      "after": "교정된 자연스러운 표현",
+      "reasonKo": "구체적인 교정 이유"
+    }
   ],
-  "slowSpeakerRewrite": "학습자의 원래 내용을 살리되, 암기 없이 천천히 말하기 쉬운 단어와 4단 구조로 다듬은 95~120단어 AL 모범 리라이팅(영어)",
+  "slowSpeakerRewrite": "짧은 단문 + AL 전환어 + 정확한 관사/전치사/복수/시제로 다듬은 95~120단어 영어 리라이팅",
   "nextActionKo": "다음 녹음에서 딱 1가지만 고칠 실천 미션"
 }`;
 
@@ -348,15 +385,44 @@ ${transcript}
     allowFallback: true,
   });
 
+  const normComp = (obj) => ({
+    level: String(obj?.level || 'IH'),
+    commentKo: String(obj?.commentKo || ''),
+  });
+
+  const competencies =
+    data?.competencies && typeof data.competencies === 'object'
+      ? {
+          fluency: normComp(data.competencies.fluency),
+          grammar: normComp(data.competencies.grammar),
+          vocabulary: normComp(data.competencies.vocabulary),
+          coherence: normComp(data.competencies.coherence),
+        }
+      : null;
+
+  const errorAnalysis =
+    data?.errorAnalysis && typeof data.errorAnalysis === 'object'
+      ? {
+          tense: String(data.errorAnalysis.tense || '양호'),
+          svAgreement: String(data.errorAnalysis.svAgreement || '양호'),
+          plurals: String(data.errorAnalysis.plurals || '양호'),
+          prepositions: String(data.errorAnalysis.prepositions || '양호'),
+          articles: String(data.errorAnalysis.articles || '양호'),
+        }
+      : null;
+
   return {
     estimatedGrade: String(data?.estimatedGrade || 'IH'),
     nhRisk: String(data?.nhRisk || '낮음'),
     summaryKo: String(data?.summaryKo || ''),
     strengths: Array.isArray(data?.strengths) ? data.strengths.filter(Boolean).map(String) : [],
+    competencies,
+    errorAnalysis,
     grammarFixes: Array.isArray(data?.grammarFixes)
       ? data.grammarFixes
           .filter((f) => f && (f.before || f.after || f.reasonKo))
           .map((f) => ({
+            errorType: String(f.errorType || ''),
             before: String(f.before || ''),
             after: String(f.after || ''),
             reasonKo: String(f.reasonKo || ''),

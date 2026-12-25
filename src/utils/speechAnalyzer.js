@@ -94,6 +94,25 @@ export function analyzeSpeech({
     .filter(([, c]) => c >= 5)
     .map(([w, c]) => `${w}(${c}회)`);
 
+  // Detect consecutive word/phrase planning repeats (e.g. "I I", "i usually i usually")
+  const stutterSet = new Set();
+  for (let i = 0; i < plainWords.length; i++) {
+    const w1 = plainWords[i];
+    if (!w1) continue;
+    if (i + 1 < plainWords.length && plainWords[i + 1] === w1) {
+      stutterSet.add(`${w1} ${w1}`);
+    }
+    if (
+      i + 3 < plainWords.length &&
+      plainWords[i + 1] &&
+      plainWords[i] === plainWords[i + 2] &&
+      plainWords[i + 1] === plainWords[i + 3]
+    ) {
+      stutterSet.add(`${w1} ${plainWords[i + 1]}`);
+    }
+  }
+  const stutterRepeats = Array.from(stutterSet).slice(0, 6);
+
   // Evaluate 4 SAIL AL Pillars (0~100 each)
   // 1. Pace & Fluency (slow speaker friendly: 75~120 WPM is optimal!)
   let fluencyScore = 50;
@@ -188,6 +207,9 @@ export function analyzeSpeech({
   if (repeatedWords.length > 0) {
     tips.push(`반복 단어 감지(${repeatedWords.join(', ')}): 같은 단어 반복은 AI 채점 감점 요인입니다.`);
   }
+  if (stutterRepeats.length > 0) {
+    tips.push(`연속 반복 감지(${stutterRepeats.join(', ')}): 다음 말을 생각할 때 같은 단어 반복 대신 필러 1개로 연결해 보세요.`);
+  }
   if (tips.length === 0) {
     tips.push('속도·문단 길이·연결어·시제 균형이 모두 AL 기준을 충족합니다! 이 리듬을 실전까지 유지하세요.');
   }
@@ -202,6 +224,8 @@ export function analyzeSpeech({
     matchedMarkers,
     pastVerbCount: pastVerbMatches.length,
     repeatedWords,
+    stutterRepeats,
+    stutterCount: stutterRepeats.length,
     scores: {
       total: totalScore,
       fluency: fluencyScore,
