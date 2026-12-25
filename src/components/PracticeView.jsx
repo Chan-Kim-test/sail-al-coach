@@ -8,10 +8,12 @@ import {
   Lightbulb,
   PenLine,
   Repeat,
+  Sparkles,
   Volume2,
   X,
 } from 'lucide-react';
 import SpeechRecorderPanel from './SpeechRecorderPanel';
+import { generateCustomKeywordsWithGemini } from '../utils/geminiService';
 import {
   REVIEW_CAP,
   SAIL_CAUSES,
@@ -174,6 +176,7 @@ export default function PracticeView({
   onToggleReviewItem,
   onSetWeaknessCause,
   onSaveCustomKeyword,
+  onSaveCustomKeywordsBatch,
   onSaveResult,
   onToast,
 }) {
@@ -199,6 +202,14 @@ export default function PracticeView({
   const [hintMode, setHintMode] = useState('keywords'); // 'keywords' | 'skeleton' | 'mykeys' | 'sample'
   const [hidePrompt, setHidePrompt] = useState(false);
   const [speed, setSpeed] = useState(settings?.ttsRate || 0.95);
+  const [isFillingKeywords, setIsFillingKeywords] = useState(false);
+  const [fillProgress, setFillProgress] = useState('');
+  const [fillError, setFillError] = useState('');
+
+  const emptyQuestions = useMemo(
+    () => questions.filter((q) => !(customKeywords?.[q.id] || '').trim()),
+    [questions, customKeywords]
+  );
 
   const index = navState.key === activeFilterKey ? navState.index : 0;
   const setIndex = (updater) => {
@@ -551,12 +562,134 @@ export default function PracticeView({
             )}
 
             {hintMode === 'mykeys' && (
-              <MyKeywordMemo
-                key={current.id}
-                questionId={current.id}
-                savedValue={myKwText}
-                onSave={onSaveCustomKeyword}
-              />
+              <div className="stack-sm">
+                <MyKeywordMemo
+                  key={current.id}
+                  questionId={current.id}
+                  savedValue={myKwText}
+                  onSave={onSaveCustomKeyword}
+                />
+
+                <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                  <button
+                    id="btn-autofill-current-kw"
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    style={{ flex: 1, minWidth: 160 }}
+                    disabled={isFillingKeywords}
+                    onClick={async () => {
+                      setFillError('');
+                      if (!settings?.geminiApiKey?.trim()) {
+                        setFillError('AI·업데이트 탭에서 Gemini API 키를 먼저 입력해 주세요.');
+                        return;
+                      }
+                      setIsFillingKeywords(true);
+                      setFillProgress('현재 문제 3키워드 초안 생성 중...');
+                      try {
+                        const res = await generateCustomKeywordsWithGemini({
+                          questions: [current],
+                          existingKeywords: customKeywords,
+                          apiKey: settings.geminiApiKey,
+                          model: settings.geminiModel,
+                        });
+                        const text = res.keywordsById[current.id];
+                        if (text) {
+                          onSaveCustomKeyword(current.id, text);
+                          onToast?.('내 경험 3키워드 초안 생성 완료! (원하는 부분만 살짝 수정하세요)');
+                        }
+                      } catch (err) {
+                        const msg = err?.message || '키워드 자동 생성에 실패했습니다.';
+                        setFillError(msg);
+                        onToast?.(msg);
+                      } finally {
+                        setIsFillingKeywords(false);
+                        setFillProgress('');
+                      }
+                    }}
+                  >
+                    <Sparkles size={13} />
+                    이 문제 3키워드 자동 채우기
+                  </button>
+
+                  {emptyQuestions.length > 0 && (
+                    <button
+                      id="btn-autofill-all-kw"
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      style={{ flex: 1, minWidth: 170 }}
+                      disabled={isFillingKeywords}
+                      onClick={async () => {
+                        setFillError('');
+                        if (!settings?.geminiApiKey?.trim()) {
+                          setFillError('AI·업데이트 탭에서 Gemini API 키를 먼저 입력해 주세요.');
+                          return;
+                        }
+                        const targets = [...emptyQuestions];
+                        const total = targets.length;
+                        const BATCH_SIZE = 10;
+                        let filledCount = 0;
+                        let rollingAnchors = { ...(customKeywords || {}) };
+                        setIsFillingKeywords(true);
+                        try {
+                          for (let i = 0; i < total; i += BATCH_SIZE) {
+                            const slice = targets.slice(i, i + BATCH_SIZE);
+                            setFillProgress(
+                              `빈 문제 채우는 중 (${Math.min(i, total)}/${total})...`
+                            );
+                            const res = await generateCustomKeywordsWithGemini({
+                              questions: slice,
+                              existingKeywords: rollingAnchors,
+                              apiKey: settings.geminiApiKey,
+                              model: settings.geminiModel,
+                            });
+                            const count = Object.keys(res.keywordsById).length;
+                            if (count > 0) {
+                              filledCount += count;
+                              rollingAnchors = { ...rollingAnchors, ...res.keywordsById };
+                              if (onSaveCustomKeywordsBatch) {
+                                onSaveCustomKeywordsBatch(res.keywordsById);
+                              } else {
+                                Object.entries(res.keywordsById).forEach(([qId, txt]) => {
+                                  onSaveCustomKeyword(qId, txt);
+                                });
+                              }
+                            }
+                          }
+                          onToast?.(
+                            `총 ${filledCount}개 문제에 내 경험 3키워드 초안을 채웠습니다! (기존 메모는 유지됨)`
+                          );
+                        } catch (err) {
+                          const msg = err?.message || '일괄 키워드 생성 중 오류가 발생했습니다.';
+                          setFillError(
+                            filledCount > 0
+                              ? `${filledCount}개 저장 후 중단됨: ${msg}`
+                              : msg
+                          );
+                          onToast?.(msg);
+                        } finally {
+                          setIsFillingKeywords(false);
+                          setFillProgress('');
+                        }
+                      }}
+                    >
+                      <Sparkles size={13} />
+                      빈 문제 한꺼번에 채우기 ({emptyQuestions.length}개)
+                    </button>
+                  )}
+                </div>
+
+                {isFillingKeywords && fillProgress && (
+                  <div style={{ fontSize: 12, color: 'var(--accent, #2563eb)' }}>
+                    {fillProgress} (이미 직접 적은 메모는 덮어쓰지 않고 참고만 합니다)
+                  </div>
+                )}
+
+                {fillError && (
+                  <div className="alert-box alert-danger" style={{ fontSize: 12 }}>
+                    {fillError}
+                  </div>
+                )}
+              </div>
             )}
 
             {hintMode === 'sample' && (

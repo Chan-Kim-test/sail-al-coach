@@ -366,6 +366,23 @@ export default function App() {
     markLocalRecordMutated();
   };
 
+  const handleSaveCustomKeywordsBatch = (entriesMap) => {
+    if (!entriesMap || typeof entriesMap !== 'object') return;
+    const cleanEntries = {};
+    Object.entries(entriesMap).forEach(([qId, text]) => {
+      if (typeof qId === 'string' && typeof text === 'string' && text.trim()) {
+        cleanEntries[qId] = text.trim();
+      }
+    });
+    if (Object.keys(cleanEntries).length === 0) return;
+    setCustomKeywords((prev) => {
+      const next = { ...prev, ...cleanEntries };
+      saveCustomKeywords(next);
+      return next;
+    });
+    markLocalRecordMutated();
+  };
+
   const handleUpsertOfficialReport = (entry) => {
     const next = upsertOfficialReport(entry);
     setOfficialReports(next);
@@ -697,6 +714,7 @@ export default function App() {
             onToggleReviewItem={handleToggleReviewItem}
             onSetWeaknessCause={handleSetWeaknessCause}
             onSaveCustomKeyword={handleSaveCustomKeyword}
+            onSaveCustomKeywordsBatch={handleSaveCustomKeywordsBatch}
             onSaveResult={handleSaveResult}
             onToast={showToast}
           />

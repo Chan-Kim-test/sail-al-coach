@@ -708,3 +708,89 @@ export async function parseOfficialReportWithGemini({ file, apiKey, model }) {
   };
 }
 
+export async function generateCustomKeywordsWithGemini({
+  questions = [],
+  existingKeywords = {},
+  apiKey,
+  model,
+}) {
+  if (!apiKey || !String(apiKey).trim()) {
+    throw new Error('Gemini API 키를 먼저 AI·업데이트 탭에 입력해 주세요.');
+  }
+  const targetList = (Array.isArray(questions) ? questions : []).filter((q) => q && q.id);
+  if (targetList.length === 0) {
+    throw new Error('키워드를 생성할 문제가 없습니다.');
+  }
+
+  const anchors = Object.entries(existingKeywords || {})
+    .filter(([, v]) => String(v || '').trim())
+    .slice(0, 6)
+    .map(([id, v]) => `- [${id}] ${String(v).trim().replace(/\s+/g, ' ').slice(0, 140)}`)
+    .join('\n');
+
+  const anchorBlock = anchors
+    ? `\n[학습자가 이미 직접 적은 실제 경험 메모 — 연관 문제에 최우선 재활용]\n${anchors}\n`
+    : '';
+
+  const qBlock = targetList
+    .map(
+      (q) =>
+        `- id: "${q.id}" | 주제: ${q.topic || ''} | 시제: ${q.targetTense || 'mixed'} | 의도: ${q.koreanIntent || ''}\n  질문: ${String(q.prompt || '').replace(/\s+/g, ' ').slice(0, 260)}`
+    )
+    .join('\n');
+
+  const prompt = `당신은 삼성 SAIL / ACTFL AL 전문 코치입니다.
+학습자는 한국어 말투가 느리고 통암기를 못 하므로, 질문마다 0.5초 만에 눈으로 훑고 바로 영어로 말할 수 있는 '내 경험 3키워드 메모'를 짧게 적어두고 싶어 합니다.
+${anchorBlock}
+[키워드를 채울 문제 목록]
+${qBlock}
+
+작성 규칙 (반드시 준수):
+1. 모든 id에 대해 정확히 한 줄짜리 한국어 3키워드 형식으로 작성하세요:
+   "1) 짧은 소재/장소  2) 구체적 상황/이유  3) 기억에 남는 반전/느낌"
+2. 글자 수는 항목당 45~75자 정도로 짧고 직관적으로 쓰세요 (긴 문장·영어 스크립트 암기 금지).
+3. 위 [학습자가 이미 직접 적은 실제 경험 메모]와 연관된 문제(콘서트·공연·음악·문화·공원·카페 등)라면, 같은 실제 경험(같은 최애 가수/공연장/동네 공원/단골 카페)을 자연스럽게 재활용·연결하세요.
+4. 아직 없는 새 주제는 평범한 한국 직장인이 쉬운 영어 단어로 막힘없이 말할 수 있는 현실적인 경험(집 앞 공원, 단골 카페, 국내/해외여행, 직장 동료 소통 등)으로 제안하세요.
+5. 반드시 아래 JSON 형식으로만 응답하세요:
+{
+  "keywordsById": {
+    "${targetList[0].id}": "1) ...  2) ...  3) ..."
+  }
+}`;
+
+  const { data, usedModel, fallbackFrom } = await callGemini({
+    apiKey,
+    model,
+    prompt,
+    thinkingMode: 'low',
+    allowFallback: true,
+    timeoutMs: 35000,
+  });
+
+  const rawMap =
+    data?.keywordsById && typeof data.keywordsById === 'object'
+      ? data.keywordsById
+      : data && typeof data === 'object'
+        ? data
+        : {};
+
+  const allowedIds = new Set(targetList.map((q) => q.id));
+  const keywordsById = {};
+  Object.entries(rawMap).forEach(([k, v]) => {
+    if (allowedIds.has(k) && typeof v === 'string' && v.trim()) {
+      keywordsById[k] = v.trim().replace(/\s+/g, ' ').slice(0, 180);
+    }
+  });
+
+  if (Object.keys(keywordsById).length === 0) {
+    throw new Error('AI가 키워드 초안을 반환하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+  }
+
+  return {
+    keywordsById,
+    _usedModel: usedModel,
+    _fallbackFrom: fallbackFrom,
+  };
+}
+
+
