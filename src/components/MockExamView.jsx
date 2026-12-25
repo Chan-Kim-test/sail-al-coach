@@ -263,7 +263,7 @@ export default function MockExamView({
           settings={settings}
           customKeyword={myKwText}
           officialWeaknessContext={officialWeaknessContext}
-          maxSeconds={120}
+          maxSeconds={90}
           compact
           selectedCause={weaknessCauses?.[currentQ.id] || ''}
           onSelectCause={
@@ -288,7 +288,7 @@ export default function MockExamView({
       <div>
         <h1 className="page-title">SAIL 실전 모의고사</h1>
         <p className="page-subtitle">
-          실제 시험처럼 질문 2회 청취 제한 + 2분 타이머 + 문항별 STT 성적표를 경험하고, 회사 공식 리포트도 누적 DB화하세요.
+          실제 시험처럼 질문 2회 청취 제한 + 실전 타이머(기본 1분 30초 · 조절 가능) + 문항별 STT 성적표를 경험하고, 회사 공식 리포트도 누적 DB화하세요.
         </p>
       </div>
 
@@ -322,7 +322,7 @@ export default function MockExamView({
       ) : (
         <>
           <div className="alert-box alert-info">
-            <strong>추천 순서:</strong> 먼저 <strong>AL 핵심 미니 모의고사(6분)</strong>로 침묵 없이 2분 버티기를 익힌 뒤, <strong>롤플레이 세트</strong>와 <strong>SAIL 시사·업무 세트</strong>로 넘어가세요.
+            <strong>추천 순서:</strong> 먼저 <strong>AL 핵심 미니 모의고사(6분)</strong>로 침묵 없이 1분 30초 완주 리듬을 익힌 뒤, <strong>롤플레이 세트</strong>와 <strong>SAIL 시사·업무 세트</strong>로 넘어가세요.
           </div>
 
           <div className="stack-md">

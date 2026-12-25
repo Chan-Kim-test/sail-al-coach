@@ -41,6 +41,23 @@ const SAIL_ERROR_META = [
   { key: 'articles', label: 'Articles', ko: '관사 a/the' },
 ];
 
+const TIMER_LIMIT_KEY = 'sail_coach_timer_limit_v1';
+const TIMER_PRESETS = [
+  { sec: 90, label: '1:30 (실전 추천)' },
+  { sec: 105, label: '1:45 (Q14·15)' },
+  { sec: 120, label: '2:00 (최대)' },
+];
+
+function loadSavedTimerLimit(fallback = 90) {
+  try {
+    const raw = Number(window.localStorage.getItem(TIMER_LIMIT_KEY));
+    if ([90, 105, 120].includes(raw)) return raw;
+  } catch {
+    // ignore
+  }
+  return [90, 105, 120].includes(fallback) ? fallback : 90;
+}
+
 function isErrorClean(text) {
   const s = String(text || '').trim();
   return s.startsWith('양호') || s.startsWith('없음') || s.startsWith('문제 없음');
@@ -85,7 +102,7 @@ export default function SpeechRecorderPanel({
   settings,
   customKeyword = '',
   officialWeaknessContext = '',
-  maxSeconds = 120,
+  maxSeconds = 90,
   compact = false,
   selectedCause = '',
   onSelectCause,
@@ -97,6 +114,7 @@ export default function SpeechRecorderPanel({
   const initialCaptureMode = loadSavedCaptureMode(speechSupported);
 
   const [captureMode, setCaptureMode] = useState(initialCaptureMode);
+  const [timerLimit, setTimerLimit] = useState(() => loadSavedTimerLimit(maxSeconds));
   const [isRecording, setIsRecording] = useState(false);
   const [sttStatus, setSttStatus] = useState('idle');
   const [elapsed, setElapsed] = useState(0);
@@ -113,7 +131,18 @@ export default function SpeechRecorderPanel({
   const [isTranscribing, setIsTranscribing] = useState(false);
 
   const captureModeRef = useRef(initialCaptureMode);
+  const timerLimitRef = useRef(timerLimit);
   const recognitionRef = useRef(null);
+
+  const handleSelectTimerLimit = (sec) => {
+    setTimerLimit(sec);
+    timerLimitRef.current = sec;
+    try {
+      window.localStorage.setItem(TIMER_LIMIT_KEY, String(sec));
+    } catch {
+      // ignore
+    }
+  };
   const mediaRecorderRef = useRef(null);
   const streamRef = useRef(null);
   const chunksRef = useRef([]);
@@ -719,7 +748,7 @@ export default function SpeechRecorderPanel({
     timerRef.current = setInterval(() => {
       elapsedRef.current += 1;
       setElapsed(elapsedRef.current);
-      if (elapsedRef.current >= maxSeconds) {
+      if (elapsedRef.current >= timerLimitRef.current) {
         stopRecordingFlow();
       }
     }, 1000);
@@ -820,7 +849,7 @@ export default function SpeechRecorderPanel({
     }
   };
 
-  const timePct = Math.min(100, Math.round((elapsed / maxSeconds) * 100));
+  const timePct = Math.min(100, Math.round((elapsed / timerLimit) * 100));
   const liveText = `${transcript}${interimText ? ` ${interimText}` : ''}`.trim();
 
   return (
@@ -869,8 +898,8 @@ export default function SpeechRecorderPanel({
                 <span>
                   <span className="live-dot" />
                   {captureMode === 'stt'
-                    ? '실시간 STT 인식 중 (2분 제한)'
-                    : '음성 녹음 중 (2분 제한)'}
+                    ? `실시간 STT 인식 중 (${formatTime(timerLimit)} 목표)`
+                    : `음성 녹음 중 (${formatTime(timerLimit)} 목표)`}
                 </span>
               ) : (
                 '답변 녹음 & AI STT 진단'
@@ -879,9 +908,19 @@ export default function SpeechRecorderPanel({
             <div className={`timer-display ${isRecording ? 'recording' : ''}`}>
               {formatTime(elapsed)}
               <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-muted)', marginLeft: 6 }}>
-                / {formatTime(maxSeconds)}
+                / {formatTime(timerLimit)}
               </span>
             </div>
+            {isRecording && elapsed >= timerLimit - 5 && (
+              <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--danger)', marginTop: 2 }}>
+                ⏹️ 지금 문장 닫고 종료하세요!
+              </div>
+            )}
+            {isRecording && elapsed >= timerLimit - 20 && elapsed < timerLimit - 5 && (
+              <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--success)', marginTop: 2 }}>
+                🎯 지금 &quot;So overall...&quot;로 마무리 타이밍!
+              </div>
+            )}
           </div>
 
           <div className="row">
@@ -921,7 +960,22 @@ export default function SpeechRecorderPanel({
           </div>
         </div>
 
-        {/* 2-minute progress + live status */}
+        <div className="row" style={{ gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
+          {TIMER_PRESETS.map((preset) => (
+            <button
+              key={preset.sec}
+              type="button"
+              className={`btn btn-sm ${timerLimit === preset.sec ? 'btn-secondary' : 'btn-outline'}`}
+              style={{ flex: 1, minWidth: 96, fontSize: 11.5, padding: '4px 8px' }}
+              disabled={isRecording}
+              onClick={() => handleSelectTimerLimit(preset.sec)}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Configurable timer progress + live status */}
         <div className="progress-track">
           <div className="progress-fill" style={{ width: `${timePct}%` }} />
         </div>
