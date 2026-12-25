@@ -312,7 +312,7 @@ export async function evaluateWithGemini({
     : '';
   const officialNote = String(officialWeaknessContext || '').trim();
   const officialSection = officialNote
-    ? `\n[최근 회사 공식 모의고사 리포트 누적 약점]\n${officialNote}\n(위 공식 리포트에서 반복 지적된 약점을 이번 답변에서도 집중 체크해 주세요.)\n`
+    ? `\n[최근 회사 공식 모의고사 리포트 참고 약점]\n${officialNote}\n(주의: 과거 리포트의 등급이나 약점 때문에 이번 발화 등급을 미리 깎지 마세요. 이번 발화 텍스트 자체에 해당 오류가 없으면 반드시 '양호'로 판정하세요.)\n`
     : '';
   const markerList = Array.isArray(metrics?.matchedMarkers) && metrics.matchedMarkers.length > 0
     ? metrics.matchedMarkers.join(', ')
@@ -324,9 +324,9 @@ export async function evaluateWithGemini({
     ? metrics.repeatedWords.join(', ')
     : '없음';
 
-  const prompt = `당신은 삼성 사내 AI 영어 말하기 시험(SAIL / 멀티캠퍼스 공식 리포트 기준) 및 ACTFL AL 전문 1:1 코치입니다.
-학습자는 한국어 말투도 느리고 스크립트 통암기를 못 하며, 기존 OPIc/SAIL IH에서 AL 취득을 목표로 합니다.
-공식 SAIL 리포트의 4대 영역(Fluency·Grammar·Vocabulary·Coherence)과 5대 핵심 오류(Tense·S-V agreement·Plurals·Prepositions·Articles) 기준으로 엄격하고 실전적으로 진단해 주세요.
+  const prompt = `당신은 삼성 사내 AI 영어 말하기 시험(SAIL / 멀티캠퍼스 공식 리포트 기준) 및 ACTFL 공식 채점자입니다.
+과거 이력이나 선입견 없이 오직 아래 [학습자 발화 STT 텍스트]와 [측정 지표]만 보고 객관적으로 등급을 판정하세요.
+공식 SAIL 리포트의 4대 영역(Fluency·Grammar·Vocabulary·Coherence)과 5대 핵심 오류(Tense·S-V agreement·Plurals·Prepositions·Articles) 기준으로 정확히 진단해 주세요.
 
 [문제]
 ${question.prompt}
@@ -342,20 +342,31 @@ ${transcript}
 - 연속 반복 표현(말 더듬/계획 중 반복): ${stutterList}
 - 과다 반복 단어: ${repeatList}
 
-주의:
-- 발화가 10~40단어로 짧더라도 절대 빈 배열을 주지 말고, strengths 1~2개와 grammarFixes 2~4개를 꼭 채워 주세요.
-- grammarFixes에서는 공식 5대 오류(Tense, S-V agreement, Plurals, Prepositions, Articles)와 단순 연결어(and/so/but) 개선(Coherence)을 최우선으로 잡아 주세요.
-- slowSpeakerRewrite(95~120단어)는 다음 4가지 원칙을 반드시 지키세요:
+[객관적 등급 판정 기준 (반드시 준수)]
+- **AL (Advanced Low — Advanced 입구, 원어민 완벽함이 아님)**:
+  1) 85~90단어 이상 완결된 문단 구조(도입/결론 → 전개/구체 경험 → 마무리)
+  2) 문제 핵심 시제(past/mixed/present)를 안정적으로 유지
+  3) 전환 연결어(However, On top of that, Compared to, For instance, Overall 등) 2개 이상 자연스럽게 사용
+  4) 최장 침묵 3.5초 미만, 치명적 의미 왜곡·과도한 연속 반복 없음
+  → **중요**: 사소한 관사·전치사·어감 아쉬움이 0~2개 있더라도 위 조건을 충족하면 **반드시 "AL"**을 부여하세요. 이미 자연스럽고 완결된 AL 모범 답안 수준이라면 망설이지 말고 "AL"을 주세요.
+- **IH+**: 문단 길이(70단어+)와 내용 전달은 좋으나, 시제 흔들림 / 5대 문법 오류 3건 이상 / 단순 연결어(and/so/but) 위주 / 최장 침묵 3.5~4.5초 중 1~2가지가 AL 기준에 못 미침.
+- **IH**: 의사소통은 가능하나 문단이 짧거나(50~70단어), 문법 오류·단어 반복·긴 멈춤이 답변 전반에 두드러짐.
+- **IM3**: 50단어 미만 단문 나열, 시제 붕괴 또는 심각한 멈춤/반복.
+
+채점 & 교정 원칙:
+- errorAnalysis의 5개 항목(Tense, S-V agreement, Plurals, Prepositions, Articles)은 실제 텍스트에 오류가 없으면 반드시 "양호"라고 적으세요.
+- grammarFixes: 실제 오류가 있으면 1~4개 교정(공식 5대 오류 및 Coherence 우선). **이번 발화가 이미 문법적으로 자연스러운 AL 수준이라면 억지로 오류를 만들어내지 말고, grammarFixes를 빈 배열 []로 두거나 정말 도움이 되는 자연스러운 표현 개선 1개만 제시하세요.**
+- slowSpeakerRewrite(95~120단어)는 다음 4가지 원칙을 지키세요:
   1) 복잡한 복문을 피하고 짧고 명확한 문장으로 쪼갤 것 (문법 오류 방지)
   2) and/so/but 반복 대신 On top of that, However, For instance, So overall 중 2~3개로 전환할 것
-  3) 관사(a/the), 전치사(go to the park, listen to music), 복수형(-s), 시제·수일치를 완벽히 맞출 것
+  3) 관사(a/the), 전치사(go to the park, listen to music), 복수형(-s), 시제·수일치를 정확히 맞출 것
   4) 학습자의 원래 내용과 실제 경험 키워드를 최대한 살릴 것
 
 반드시 아래 JSON 형식으로만 응답하세요:
 {
   "estimatedGrade": "IM3 | IH | IH+ | AL 중 하나",
   "nhRisk": "낮음 | 주의 | 높음",
-  "summaryKo": "전체 평가 2문장 (격려 + IH→AL 핵심 포인트)",
+  "summaryKo": "전체 평가 2문장 (이번 발화의 실제 수준에 맞춘 객관적 평가 + AL 유지 또는 도달을 위한 핵심 포인트)",
   "strengths": ["잘한 점 1", "잘한 점 2"],
   "competencies": {
     "fluency": { "level": "AL | IH+ | IH | 보완필요", "commentKo": "긴 멈춤(pausing)과 같은 단어/구 반복 여부에 대한 1줄 진단" },
@@ -379,7 +390,7 @@ ${transcript}
     }
   ],
   "slowSpeakerRewrite": "짧은 단문 + AL 전환어 + 정확한 관사/전치사/복수/시제로 다듬은 95~120단어 영어 리라이팅",
-  "nextActionKo": "다음 녹음에서 딱 1가지만 고칠 실천 미션"
+  "nextActionKo": "다음 녹음에서 딱 1가지만 고칠 실천 미션 (이미 AL이면 유지 포인트)"
 }`;
 
   const { data, usedModel, fallbackFrom } = await callGemini({
