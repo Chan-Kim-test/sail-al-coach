@@ -1,7 +1,15 @@
 {
-  "version": "2026.12.25-v2",
+  "version": "2026.12.25-v3",
   "updatedAt": "2026-12-25",
   "changelog": [
+    {
+      "version": "2026.12.25-v3",
+      "date": "2026-12-25",
+      "highlights": [
+        "가이드 탭 OPIc vs SAIL 비교표에 공식 Guide Book 규정(중간 난이도 조정 없음·3단계 15문항·5초 다시듣기·24시간 이내 결과·OPIc과 25일 재응시 별개·사원증 불가) 반영",
+        "'내 맞춤 (공연장·공원·카페)' 및 'SAIL 결합형 마지막 문제 대비' 모의고사에 Part 5 추천 주제 [의사소통] 결합 문항(q-combo-comm-cafe) 추가"
+      ]
+    },
     {
       "version": "2026.12.25-v2",
       "date": "2026-12-25",
@@ -69,7 +77,7 @@
     "overview": {
       "title": "SAIL (Samsung AI Language Test)란?",
       "summary": "삼성 임직원을 대상으로 도입된 AI 기반 사내 영어 말하기 평가입니다. 기존 OPIc과 동일한 ACTFL 등급 체계(NL~AL, 상위 단계 확장 시 토론형)를 사용하지만, AI가 음성을 직접 텍스트로 인식(STT)하고 문맥·정확도·유창성을 자동 평가합니다.",
-      "notice": "사내 시험 특성상 세부 문항 수·응시료·유효기간·진급 인정 기준은 소속 계열사의 최신 사내 공지를 함께 확인해 주세요.",
+      "notice": "공식 Guide Book 기준: 당일 사원증은 신분증으로 인정되지 않으며 규정 신분증(주민등록증·운전면허증·여권·모바일 신분증) 지참 및 시험 시작 10분 전 도착이 필수입니다.",
       "comparison": [
         {
           "item": "응시 대상",
@@ -78,8 +86,8 @@
         },
         {
           "item": "출제 방식",
-          "opic": "서베이 + 난이도 기반 인터뷰형",
-          "sail": "서베이 + 난이도(1~5단계), 상위 단계 시사·토론 확장"
+          "opic": "서베이 + 1~6단계 (7번 문항 후 중간 난이도 조정 · 12~15문항)",
+          "sail": "서베이(+ Part 5 토론 주제 5개 중 3개) + 1~5단계 (중간 조정 없음 · 3단계 15문항)"
         },
         {
           "item": "채점 방식",
@@ -90,6 +98,16 @@
           "item": "등급 체계",
           "opic": "ACTFL (NL ~ AL)",
           "sail": "ACTFL (NL ~ AL + 상위 AM · AH · S 등급까지 확장, AL이 Advanced 입구)"
+        },
+        {
+          "item": "진행 / 시간",
+          "opic": "단순 질문 청취 - 답변 녹음 반복 (40분)",
+          "sail": "Ava 리액션 멘트(질문 답변 X) · 총 40분(문항별 제한 없음) · 다시듣기 5초 이내 1회"
+        },
+        {
+          "item": "결과 / 재응시",
+          "opic": "7일 이후 확인 · 25일 재응시(웨이버 150일)",
+          "sail": "24시간 이내 확인(상세 리포트 제공) · 사내 3년 유효 · OPIc과 25일 규정 별개"
         },
         {
           "item": "장점 / 특징",
@@ -1327,6 +1345,29 @@
         "마무리: Looking back, that simple cultural moment stayed in my memory much longer than any souvenir."
       ],
       "sampleAL": "Overall, I think experiencing everyday local culture is the best part of any trip. Famous tourist spots are nice, of course, but spending time at a local cafe or park shows how people really live and slow down. I still remember one time when I traveled and accidentally walked into a quiet cafe next to a small park. People were chatting slowly, and a local musician played soft songs by the window. I just sat there with a warm coffee and enjoyed the peaceful mood. Looking back, that simple cultural moment stayed in my memory longer than any photo."
+    },
+    {
+      "id": "q-combo-comm-cafe",
+      "category": "내 맞춤 (공연장·공원·카페)",
+      "topic": "카페·일상 × 의사소통 변화",
+      "difficulty": "Level 3 (결합형 AL 핵심)",
+      "frameId": "fr-issue",
+      "prompt": "Compared to the past, how has the way people communicate with friends or coworkers changed—such as messaging online versus meeting face to face at a cafe? Share your own experience.",
+      "koreanIntent": "온라인 메신저 vs 카페 대면 만남 등 의사소통 방식의 변화 (Part 5 의사소통 × 단골 카페)",
+      "targetTense": "mixed",
+      "targetSeconds": 100,
+      "keywords": [
+        "quick messages & emojis (빠른 메신저와 이모티콘)",
+        "deep face-to-face talks at a cafe (카페에서의 깊은 대면 대화)",
+        "easy to misunderstand text (텍스트 오해 가능성)"
+      ],
+      "skeleton": [
+        "결론: Overall, I'd say modern messaging is much faster, but face-to-face talks at a cafe still feel much warmer and clearer.",
+        "과거 vs 현재 변화: Compared to the past, people now send quick messages and emojis instead of making long phone calls.",
+        "내 단골 카페 경험(과거): Actually, last month I had a small misunderstanding with a friend over text messages. So we met at a cafe near my house, talked for an hour, and solved it easily.",
+        "마무리: So overall, texting is great for daily updates, while meeting in person is better for real conversations."
+      ],
+      "sampleAL": "Overall, communication has become much faster today. Compared to the past, people now send many messages and emojis instead of making long phone calls. However, short text messages sometimes miss our real tone and feelings. For instance, last month I had a small misunderstanding with my friend over a quick message. We decided to meet at a cafe near my house on the weekend. Over coffee, we talked honestly and solved the problem in ten minutes. On top of that, seeing each other in person helped us laugh and relax. So overall, online tools are convenient, yet face-to-face talks at a cafe still matter a lot."
     }
   ],
   "mockSets": [
@@ -1345,15 +1386,16 @@
     },
     {
       "id": "mock-sail-combo-final",
-      "title": "SAIL 결합형 마지막 문제 대비 (내 서베이 × 문화·기후)",
-      "subtitle": "공원×기후 → 카페×환경 → 콘서트×문화 → 여행×문화 (최신 후기 반영 4문항)",
-      "durationMin": 8,
+      "title": "SAIL 결합형 마지막 문제 대비 (문화·환경·의사소통)",
+      "subtitle": "공원×기후 → 카페×환경 → 콘서트×문화 → 여행×문화 → 카페×의사소통 (5문항)",
+      "durationMin": 10,
       "difficulty": "내 맞춤 · Level 3 (결합형 AL)",
       "questionIds": [
         "q-combo-climate-park",
         "q-combo-climate-cafe",
         "q-combo-culture-concert",
-        "q-combo-culture-travel"
+        "q-combo-culture-travel",
+        "q-combo-comm-cafe"
       ]
     },
     {
