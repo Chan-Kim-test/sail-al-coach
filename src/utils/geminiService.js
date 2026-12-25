@@ -304,10 +304,15 @@ export async function evaluateWithGemini({
   apiKey,
   model,
   customKeyword = '',
+  officialWeaknessContext = '',
 }) {
   const kwNote = String(customKeyword || '').trim();
   const customKwSection = kwNote
     ? `\n[학습자가 미리 메모한 내 실제 경험 키워드]\n${kwNote}\n(slowSpeakerRewrite를 작성할 때 위 실제 경험 키워드를 최대한 자연스럽게 반영해 주세요.)\n`
+    : '';
+  const officialNote = String(officialWeaknessContext || '').trim();
+  const officialSection = officialNote
+    ? `\n[최근 회사 공식 모의고사 리포트 누적 약점]\n${officialNote}\n(위 공식 리포트에서 반복 지적된 약점을 이번 답변에서도 집중 체크해 주세요.)\n`
     : '';
   const markerList = Array.isArray(metrics?.matchedMarkers) && metrics.matchedMarkers.length > 0
     ? metrics.matchedMarkers.join(', ')
@@ -325,7 +330,7 @@ export async function evaluateWithGemini({
 
 [문제]
 ${question.prompt}
-(의도: ${question.koreanIntent}, 핵심 시제: ${question.targetTense})${customKwSection}
+(의도: ${question.koreanIntent}, 핵심 시제: ${question.targetTense})${customKwSection}${officialSection}
 
 [학습자 발화 STT 텍스트]
 ${transcript}
@@ -561,3 +566,134 @@ export async function testGeminiConnection({ apiKey, model }) {
     latencyMs: Date.now() - startedAt,
   };
 }
+
+function resolveReportMimeType(file) {
+  const rawType = String(file?.type || '').toLowerCase().trim();
+  if (rawType === 'application/pdf' || rawType.startsWith('image/')) {
+    return rawType;
+  }
+  const name = String(file?.name || '').toLowerCase();
+  if (name.endsWith('.pdf')) return 'application/pdf';
+  if (name.endsWith('.png')) return 'image/png';
+  if (name.endsWith('.webp')) return 'image/webp';
+  if (name.endsWith('.jpg') || name.endsWith('.jpeg')) return 'image/jpeg';
+  return '';
+}
+
+export async function parseOfficialReportWithGemini({ file, apiKey, model }) {
+  if (!apiKey || !String(apiKey).trim()) {
+    throw new Error('Gemini API 키를 먼저 AI·업데이트 탭에 입력해 주세요.');
+  }
+  if (!file || file.size <= 0) {
+    throw new Error('분석할 리포트 파일이 비어 있습니다.');
+  }
+  if (file.size > 15 * 1024 * 1024) {
+    throw new Error('파일 용량이 너무 큽니다(최대 15MB).');
+  }
+  const mimeType = resolveReportMimeType(file);
+  if (!mimeType) {
+    throw new Error('PDF 또는 이미지 파일(JPG, PNG, WEBP)만 올릴 수 있습니다.');
+  }
+
+  const base64Data = await blobToBase64(file);
+
+  const prompt = `당신은 삼성 사내 AI 영어 말하기 시험(SAIL / 멀티캠퍼스 Proficiency Report) 분석기입니다.
+첨부된 공식 리포트(모의시험 또는 실전 SAIL 시험 PDF/이미지)를 정확히 읽고 JSON으로만 추출하세요.
+
+개인정보 보호 규칙:
+- 응시자 이름(성명), 사번, 이메일 등 개인 식별 정보는 overallKo나 어떤 항목에도 절대 포함하지 마세요.
+- Test ID는 중복 방지 식별용으로만 testId에 그대로 넣으세요.
+
+매핑 규칙:
+- examType: 상단/헤더에 "모의시험" 표기가 있으면 "모의시험", 아니면 "실전시험"
+- grade: NL, NM, NH, IL, IM1, IM2, IM3, IH, AL, AM, AH, S 중 하나 (예: Intermediate High -> "IH", Advanced Low -> "AL", Advanced High -> "AH")
+- competencies: 모의시험 리포트는 Fluency/Grammar/Vocabulary/Coherence를 각 1줄 한국어 요약. 실전 SAIL 리포트(Functions and tasks / Accuracy / Context and content / Text type)인 경우 Functions->fluency, Accuracy->grammar, Context->vocabulary, Text type->coherence에 매핑해 1줄 한국어 요약.
+- errorFlags: Error Analysis 표의 5개 항목(Tense, S-V agreement, Use of plurals, Use of prepositions, Use of articles)에서 오류/개선 필요가 지적되어 있으면 true, 오류 없음/양호면 false.
+- errorDetails: 각 항목에 대한 1줄 한국어 요약.
+
+반드시 아래 JSON 형식으로만 응답하세요:
+{
+  "testDate": "YYYY-MM-DD",
+  "testId": "Test ID 문자열 (없으면 빈 문자열)",
+  "examType": "모의시험 | 실전시험",
+  "grade": "IH",
+  "overallKo": "총평 핵심 한국어 1~2문장 (이름/이메일 제외)",
+  "strengths": ["강점 1 (한국어)", "강점 2 (한국어)"],
+  "weaknesses": ["약점 1 (한국어)", "약점 2 (한국어)"],
+  "competencies": {
+    "fluency": "1줄 한국어 요약",
+    "grammar": "1줄 한국어 요약",
+    "vocabulary": "1줄 한국어 요약",
+    "coherence": "1줄 한국어 요약"
+  },
+  "errorFlags": {
+    "tense": true,
+    "svAgreement": true,
+    "plurals": true,
+    "prepositions": true,
+    "articles": true
+  },
+  "errorDetails": {
+    "tense": "1줄 한국어 요약",
+    "svAgreement": "1줄 한국어 요약",
+    "plurals": "1줄 한국어 요약",
+    "prepositions": "1줄 한국어 요약",
+    "articles": "1줄 한국어 요약"
+  }
+}`;
+
+  const { data, usedModel, fallbackFrom } = await callGemini({
+    apiKey,
+    model,
+    prompt,
+    thinkingMode: 'low',
+    allowFallback: true,
+    timeoutMs: 35000,
+    extraParts: [
+      {
+        inlineData: {
+          mimeType,
+          data: base64Data,
+        },
+      },
+    ],
+  });
+
+  const normList = (arr) =>
+    Array.isArray(arr) ? arr.filter(Boolean).map((s) => String(s).trim()).slice(0, 5) : [];
+
+  return {
+    report: {
+      testDate: String(data?.testDate || '').trim(),
+      testId: String(data?.testId || '').trim(),
+      examType: data?.examType === '실전시험' ? '실전시험' : '모의시험',
+      grade: String(data?.grade || 'IH').trim().toUpperCase(),
+      overallKo: String(data?.overallKo || '').trim(),
+      strengths: normList(data?.strengths),
+      weaknesses: normList(data?.weaknesses),
+      competencies: {
+        fluency: String(data?.competencies?.fluency || '').trim(),
+        grammar: String(data?.competencies?.grammar || '').trim(),
+        vocabulary: String(data?.competencies?.vocabulary || '').trim(),
+        coherence: String(data?.competencies?.coherence || '').trim(),
+      },
+      errorFlags: {
+        tense: Boolean(data?.errorFlags?.tense),
+        svAgreement: Boolean(data?.errorFlags?.svAgreement),
+        plurals: Boolean(data?.errorFlags?.plurals),
+        prepositions: Boolean(data?.errorFlags?.prepositions),
+        articles: Boolean(data?.errorFlags?.articles),
+      },
+      errorDetails: {
+        tense: String(data?.errorDetails?.tense || '').trim(),
+        svAgreement: String(data?.errorDetails?.svAgreement || '').trim(),
+        plurals: String(data?.errorDetails?.plurals || '').trim(),
+        prepositions: String(data?.errorDetails?.prepositions || '').trim(),
+        articles: String(data?.errorDetails?.articles || '').trim(),
+      },
+    },
+    _usedModel: usedModel,
+    _fallbackFrom: fallbackFrom,
+  };
+}
+

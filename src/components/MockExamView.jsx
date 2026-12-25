@@ -8,6 +8,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import SpeechRecorderPanel from './SpeechRecorderPanel';
+import OfficialReportsPanel from './OfficialReportsPanel';
 import { speakEnglish } from '../utils/tts';
 
 export default function MockExamView({
@@ -15,6 +16,10 @@ export default function MockExamView({
   settings,
   customKeywords = {},
   weaknessCauses = {},
+  officialReports = [],
+  officialWeaknessContext = '',
+  onUpsertOfficialReport,
+  onDeleteOfficialReport,
   onSetWeaknessCause,
   onSaveResult,
   onToast,
@@ -28,6 +33,7 @@ export default function MockExamView({
     return map;
   }, [feed]);
 
+  const [viewTab, setViewTab] = useState('sets'); // 'sets' | 'reports'
   const [activeSet, setActiveSet] = useState(null);
   const [stepIdx, setStepIdx] = useState(0);
   const [listensUsed, setListensUsed] = useState(0);
@@ -256,6 +262,7 @@ export default function MockExamView({
           question={currentQ}
           settings={settings}
           customKeyword={myKwText}
+          officialWeaknessContext={officialWeaknessContext}
           maxSeconds={120}
           compact
           selectedCause={weaknessCauses?.[currentQ.id] || ''}
@@ -281,41 +288,72 @@ export default function MockExamView({
       <div>
         <h1 className="page-title">SAIL 실전 모의고사</h1>
         <p className="page-subtitle">
-          실제 시험처럼 질문 2회 청취 제한 + 2분 타이머 + 문항별 STT 성적표를 경험해 보세요.
+          실제 시험처럼 질문 2회 청취 제한 + 2분 타이머 + 문항별 STT 성적표를 경험하고, 회사 공식 리포트도 누적 DB화하세요.
         </p>
       </div>
 
-      <div className="alert-box alert-info">
-        <strong>추천 순서:</strong> 먼저 <strong>AL 핵심 미니 모의고사(6분)</strong>로 침묵 없이 2분 버티기를 익힌 뒤, <strong>롤플레이 세트</strong>와 <strong>SAIL 시사·업무 세트</strong>로 넘어가세요.
+      <div className="segment-group" role="tablist" aria-label="모의고사 메뉴">
+        <button
+          id="mock-tab-sets"
+          type="button"
+          className={`segment-btn ${viewTab === 'sets' ? 'active' : ''}`}
+          onClick={() => setViewTab('sets')}
+        >
+          실전 모의고사
+        </button>
+        <button
+          id="mock-tab-reports"
+          type="button"
+          className={`segment-btn ${viewTab === 'reports' ? 'active' : ''}`}
+          onClick={() => setViewTab('reports')}
+        >
+          공식 리포트 DB ({officialReports.length})
+        </button>
       </div>
 
-      <div className="stack-md">
-        {mockSets.map((setObj) => (
-          <section key={setObj.id} className="card">
-            <div className="row-between" style={{ marginBottom: 6 }}>
-              <span className="tag tag-accent">{setObj.difficulty}</span>
-              <span className="row" style={{ fontSize: 12, color: 'var(--text-muted)', gap: 4 }}>
-                <Clock size={13} />약 {setObj.durationMin}분 · {setObj.questionIds.length}문항
-              </span>
-            </div>
-            <h2 style={{ fontSize: 16, fontWeight: 800, color: 'var(--bg-navy)' }}>
-              {setObj.title}
-            </h2>
-            <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>
-              {setObj.subtitle}
-            </p>
-            <button
-              id={`start-${setObj.id}`}
-              className="btn btn-primary btn-block"
-              style={{ marginTop: 12 }}
-              onClick={() => startMockSet(setObj)}
-            >
-              <Play size={15} />
-              실전 모의고사 시작
-            </button>
-          </section>
-        ))}
-      </div>
+      {viewTab === 'reports' ? (
+        <OfficialReportsPanel
+          reports={officialReports}
+          settings={settings}
+          onUpsertReport={onUpsertOfficialReport}
+          onDeleteReport={onDeleteOfficialReport}
+          onToast={onToast}
+        />
+      ) : (
+        <>
+          <div className="alert-box alert-info">
+            <strong>추천 순서:</strong> 먼저 <strong>AL 핵심 미니 모의고사(6분)</strong>로 침묵 없이 2분 버티기를 익힌 뒤, <strong>롤플레이 세트</strong>와 <strong>SAIL 시사·업무 세트</strong>로 넘어가세요.
+          </div>
+
+          <div className="stack-md">
+            {mockSets.map((setObj) => (
+              <section key={setObj.id} className="card">
+                <div className="row-between" style={{ marginBottom: 6 }}>
+                  <span className="tag tag-accent">{setObj.difficulty}</span>
+                  <span className="row" style={{ fontSize: 12, color: 'var(--text-muted)', gap: 4 }}>
+                    <Clock size={13} />약 {setObj.durationMin}분 · {setObj.questionIds.length}문항
+                  </span>
+                </div>
+                <h2 style={{ fontSize: 16, fontWeight: 800, color: 'var(--bg-navy)' }}>
+                  {setObj.title}
+                </h2>
+                <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>
+                  {setObj.subtitle}
+                </p>
+                <button
+                  id={`start-${setObj.id}`}
+                  className="btn btn-primary btn-block"
+                  style={{ marginTop: 12 }}
+                  onClick={() => startMockSet(setObj)}
+                >
+                  <Play size={15} />
+                  실전 모의고사 시작
+                </button>
+              </section>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

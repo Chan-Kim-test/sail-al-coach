@@ -17,6 +17,7 @@ import {
   applyBackupData,
   buildBackupPayload,
   calcDaysLeft,
+  deleteOfficialReport,
   downloadJsonFile,
   getTodayKey,
   hasAnyUserRecords,
@@ -25,6 +26,7 @@ import {
   loadCachedFeed,
   loadCustomKeywords,
   loadHistory,
+  loadOfficialReports,
   loadProfile,
   loadReviewQueue,
   loadRoutineState,
@@ -38,6 +40,8 @@ import {
   saveRoutineState,
   saveSettings,
   saveWeaknessCauses,
+  summarizeOfficialReportTrends,
+  upsertOfficialReport,
 } from './utils/storage';
 import { requestPersistentStorage } from './utils/durableStore';
 import { installTTSUnlock, setTTSErrorHandler } from './utils/tts';
@@ -69,9 +73,15 @@ export default function App() {
   const [aiQuestions, setAiQuestions] = useState(() => loadAiQuestions());
   const [reviewQueue, setReviewQueue] = useState(() => loadReviewQueue());
   const [weaknessCauses, setWeaknessCauses] = useState(() => loadWeaknessCauses());
+  const [officialReports, setOfficialReports] = useState(() => loadOfficialReports());
   const [baseFeed, setBaseFeed] = useState(() => loadCachedFeed());
   const [isSyncing, setIsSyncing] = useState(false);
   const [toast, setToast] = useState('');
+
+  const officialWeaknessContext = useMemo(
+    () => summarizeOfficialReportTrends(officialReports).coachingContext,
+    [officialReports]
+  );
 
   const [practiceFilter, setPracticeFilter] = useState({
     reviewMode: false,
@@ -97,6 +107,7 @@ export default function App() {
       aiQuestions,
       reviewQueue,
       weaknessCauses,
+      officialReports,
       settings,
     };
   });
@@ -162,6 +173,7 @@ export default function App() {
           setAiQuestions(hydrated.state.aiQuestions);
           setReviewQueue(hydrated.state.reviewQueue);
           setWeaknessCauses(hydrated.state.weaknessCauses);
+          setOfficialReports(hydrated.state.officialReports || []);
           setSettings(hydrated.state.settings);
           activeSettings = hydrated.state.settings;
           showToast('기기 영구 백업(IndexedDB)에서 설정과 기록을 자동 복구했습니다.');
@@ -351,6 +363,18 @@ export default function App() {
       saveCustomKeywords(next);
       return next;
     });
+    markLocalRecordMutated();
+  };
+
+  const handleUpsertOfficialReport = (entry) => {
+    const next = upsertOfficialReport(entry);
+    setOfficialReports(next);
+    markLocalRecordMutated();
+  };
+
+  const handleDeleteOfficialReport = (id) => {
+    const next = deleteOfficialReport(id);
+    setOfficialReports(next);
     markLocalRecordMutated();
   };
 
@@ -561,6 +585,7 @@ export default function App() {
     setAiQuestions(applied.aiQuestions);
     setReviewQueue(applied.reviewQueue);
     setWeaknessCauses(applied.weaknessCauses);
+    setOfficialReports(applied.officialReports || []);
     setSettings(applied.settings);
     setCloudNotice(null);
     setCloudError('');
@@ -666,6 +691,7 @@ export default function App() {
             customKeywords={customKeywords}
             reviewQueue={reviewQueue}
             weaknessCauses={weaknessCauses}
+            officialWeaknessContext={officialWeaknessContext}
             practiceFilter={practiceFilter}
             onChangePracticeFilter={setPracticeFilter}
             onToggleReviewItem={handleToggleReviewItem}
@@ -682,6 +708,10 @@ export default function App() {
             settings={settings}
             customKeywords={customKeywords}
             weaknessCauses={weaknessCauses}
+            officialReports={officialReports}
+            officialWeaknessContext={officialWeaknessContext}
+            onUpsertOfficialReport={handleUpsertOfficialReport}
+            onDeleteOfficialReport={handleDeleteOfficialReport}
             onSetWeaknessCause={handleSetWeaknessCause}
             onSaveResult={handleSaveResult}
             onToast={showToast}
@@ -699,6 +729,7 @@ export default function App() {
             aiQuestions={aiQuestions}
             reviewQueue={reviewQueue}
             weaknessCauses={weaknessCauses}
+            officialReports={officialReports}
             cloudStatus={cloudStatus}
             cloudError={cloudError}
             cloudNotice={cloudNotice}

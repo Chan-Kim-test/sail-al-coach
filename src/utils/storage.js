@@ -10,6 +10,7 @@ const KEYS = {
   SETTINGS: 'sail_coach_settings_v1',
   REVIEW_QUEUE: 'sail_coach_review_queue_v1',
   WEAKNESS_CAUSES: 'sail_coach_weakness_causes_v1',
+  OFFICIAL_REPORTS: 'sail_coach_official_reports_v1',
 };
 
 const DURABLE_KEYS = [
@@ -21,6 +22,7 @@ const DURABLE_KEYS = [
   KEYS.SETTINGS,
   KEYS.REVIEW_QUEUE,
   KEYS.WEAKNESS_CAUSES,
+  KEYS.OFFICIAL_REPORTS,
 ];
 const DURABLE_KEY_SET = new Set(DURABLE_KEYS);
 
@@ -401,6 +403,177 @@ export function suggestCauseFromAnalysis(analysis) {
   return null;
 }
 
+export const OFFICIAL_ERROR_KEYS = [
+  'tense',
+  'svAgreement',
+  'plurals',
+  'prepositions',
+  'articles',
+];
+
+export const OFFICIAL_ERROR_LABELS = {
+  tense: 'Tense (시제)',
+  svAgreement: 'S-V agreement (수 일치)',
+  plurals: 'Plurals (복수형 -s)',
+  prepositions: 'Prepositions (전치사)',
+  articles: 'Articles (관사 a/the)',
+};
+
+function sortOfficialReports(list) {
+  return [...list].sort((a, b) => {
+    const dc = String(b.testDate || '').localeCompare(String(a.testDate || ''));
+    if (dc !== 0) return dc;
+    return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+  });
+}
+
+export function sanitizeOfficialReport(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const today = getTodayKey();
+  const rawDate = String(src.testDate || today).trim().slice(0, 10);
+  const testDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : today;
+  const toList = (arr) =>
+    Array.isArray(arr)
+      ? arr.filter(Boolean).map((s) => String(s).trim().slice(0, 240)).filter(Boolean).slice(0, 5)
+      : [];
+
+  return {
+    id:
+      typeof src.id === 'string' && src.id.trim()
+        ? src.id.trim().slice(0, 64)
+        : `rep-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    testDate,
+    testId: String(src.testId || '').trim().slice(0, 40),
+    examType: src.examType === '실전시험' ? '실전시험' : '모의시험',
+    grade: String(src.grade || 'IH').trim().toUpperCase().slice(0, 10) || 'IH',
+    overallKo: String(src.overallKo || '').trim().slice(0, 600),
+    strengths: toList(src.strengths),
+    weaknesses: toList(src.weaknesses),
+    competencies: {
+      fluency: String(src.competencies?.fluency || '').trim().slice(0, 300),
+      grammar: String(src.competencies?.grammar || '').trim().slice(0, 300),
+      vocabulary: String(src.competencies?.vocabulary || '').trim().slice(0, 300),
+      coherence: String(src.competencies?.coherence || '').trim().slice(0, 300),
+    },
+    errorFlags: {
+      tense: Boolean(src.errorFlags?.tense),
+      svAgreement: Boolean(src.errorFlags?.svAgreement),
+      plurals: Boolean(src.errorFlags?.plurals),
+      prepositions: Boolean(src.errorFlags?.prepositions),
+      articles: Boolean(src.errorFlags?.articles),
+    },
+    errorDetails: {
+      tense: String(src.errorDetails?.tense || '').trim().slice(0, 240),
+      svAgreement: String(src.errorDetails?.svAgreement || '').trim().slice(0, 240),
+      plurals: String(src.errorDetails?.plurals || '').trim().slice(0, 240),
+      prepositions: String(src.errorDetails?.prepositions || '').trim().slice(0, 240),
+      articles: String(src.errorDetails?.articles || '').trim().slice(0, 240),
+    },
+    memo: String(src.memo || '').trim().slice(0, 400),
+    createdAt: Number.isFinite(Number(src.createdAt)) && Number(src.createdAt) > 0
+      ? Number(src.createdAt)
+      : Date.now(),
+  };
+}
+
+export function loadOfficialReports() {
+  const list = loadJSON(KEYS.OFFICIAL_REPORTS, []);
+  if (!Array.isArray(list)) return [];
+  return sortOfficialReports(
+    list.filter((item) => item && typeof item === 'object').map(sanitizeOfficialReport)
+  ).slice(0, 100);
+}
+
+export function saveOfficialReports(list) {
+  const clean = sortOfficialReports(
+    (Array.isArray(list) ? list : [])
+      .filter((item) => item && typeof item === 'object')
+      .map(sanitizeOfficialReport)
+  ).slice(0, 100);
+  saveJSON(KEYS.OFFICIAL_REPORTS, clean);
+  return clean;
+}
+
+export function upsertOfficialReport(entry) {
+  const cleanEntry = sanitizeOfficialReport(entry);
+  const current = loadOfficialReports();
+  const matchIdx = current.findIndex(
+    (item) =>
+      item.id === cleanEntry.id ||
+      (cleanEntry.testId && item.testId && item.testId === cleanEntry.testId)
+  );
+  if (matchIdx >= 0) {
+    const existing = current[matchIdx];
+    const merged = {
+      ...cleanEntry,
+      id: existing.id,
+      createdAt: existing.createdAt,
+      memo: cleanEntry.memo || existing.memo || '',
+    };
+    const next = [...current];
+    next[matchIdx] = merged;
+    return saveOfficialReports(next);
+  }
+  return saveOfficialReports([cleanEntry, ...current]);
+}
+
+export function deleteOfficialReport(id) {
+  const current = loadOfficialReports();
+  const next = current.filter((item) => item.id !== id);
+  return saveOfficialReports(next);
+}
+
+export function summarizeOfficialReportTrends(reports = []) {
+  const sorted = sortOfficialReports(
+    (Array.isArray(reports) ? reports : []).filter((r) => r && typeof r === 'object')
+  );
+  const total = sorted.length;
+  const latest = total > 0 ? sorted[0] : null;
+  const gradeHistory = [...sorted]
+    .reverse()
+    .slice(-10)
+    .map((r) => ({
+      id: r.id,
+      testDate: r.testDate,
+      grade: r.grade,
+      examType: r.examType,
+    }));
+
+  const errorStats = OFFICIAL_ERROR_KEYS.map((key) => {
+    const count = sorted.filter((r) => Boolean(r.errorFlags?.[key])).length;
+    return {
+      key,
+      label: OFFICIAL_ERROR_LABELS[key],
+      count,
+      pct: total > 0 ? Math.round((count / total) * 100) : 0,
+    };
+  }).sort((a, b) => b.count - a.count);
+
+  let coachingContext = '';
+  if (latest) {
+    const topErrors = errorStats
+      .filter((e) => e.count > 0)
+      .slice(0, 3)
+      .map((e) => `${e.label} ${e.count}/${total}회`)
+      .join(', ');
+    const latestWeak = (latest.weaknesses || []).join(' / ').slice(0, 250);
+    const parts = [
+      `누적 공식 리포트 ${total}건 (최근 ${latest.testDate} · ${latest.examType} · 등급 ${latest.grade})`,
+    ];
+    if (topErrors) parts.push(`반복 지적 오류: ${topErrors}`);
+    if (latestWeak) parts.push(`최근 약점: ${latestWeak}`);
+    coachingContext = parts.join('\n');
+  }
+
+  return {
+    total,
+    latest,
+    gradeHistory,
+    errorStats,
+    coachingContext,
+  };
+}
+
 export const BACKUP_APP = 'sail-al-coach';
 export const BACKUP_KIND = 'sail-record-backup';
 export const BACKUP_FORMAT = 2;
@@ -413,6 +586,9 @@ export function buildBackupPayload(stateOverride = {}) {
   const aiQuestions = stateOverride.aiQuestions ?? loadAiQuestions();
   const reviewQueue = stateOverride.reviewQueue ?? loadReviewQueue();
   const weaknessCauses = stateOverride.weaknessCauses ?? loadWeaknessCauses();
+  const officialReports = (stateOverride.officialReports ?? loadOfficialReports())
+    .slice(0, 100)
+    .map(sanitizeOfficialReport);
   const settings = stateOverride.settings ?? loadSettings();
 
   const preferences = {
@@ -434,6 +610,7 @@ export function buildBackupPayload(stateOverride = {}) {
       aiQuestions: Array.isArray(aiQuestions) ? aiQuestions.length : 0,
       reviewQueue: Object.keys(reviewQueue || {}).length,
       weaknessCauses: Object.keys(weaknessCauses || {}).length,
+      officialReports: officialReports.length,
       routineCompleted: Array.isArray(routine?.completed) ? routine.completed.length : 0,
     },
     data: {
@@ -444,6 +621,7 @@ export function buildBackupPayload(stateOverride = {}) {
       aiQuestions,
       reviewQueue,
       weaknessCauses,
+      officialReports,
       preferences,
     },
   };
@@ -456,6 +634,7 @@ export function hasAnyUserRecords(stateOverride = {}) {
   const aiQuestions = stateOverride.aiQuestions ?? loadAiQuestions();
   const reviewQueue = stateOverride.reviewQueue ?? loadReviewQueue();
   const weaknessCauses = stateOverride.weaknessCauses ?? loadWeaknessCauses();
+  const officialReports = stateOverride.officialReports ?? loadOfficialReports();
 
   return (
     history.length > 0 ||
@@ -463,6 +642,7 @@ export function hasAnyUserRecords(stateOverride = {}) {
     (Array.isArray(aiQuestions) ? aiQuestions.length : 0) > 0 ||
     Object.keys(reviewQueue || {}).length > 0 ||
     Object.keys(weaknessCauses || {}).length > 0 ||
+    (Array.isArray(officialReports) ? officialReports.length : 0) > 0 ||
     (Array.isArray(routine?.completed) ? routine.completed.length : 0) > 0
   );
 }
@@ -586,6 +766,14 @@ export function validateBackupPayload(rawObj) {
       : defaultSettings.ttsRate,
   };
 
+  const cleanOfficialReports = Array.isArray(src.officialReports)
+    ? sortOfficialReports(
+        src.officialReports
+          .filter((item) => item && typeof item === 'object')
+          .map(sanitizeOfficialReport)
+      ).slice(0, 100)
+    : [];
+
   const data = {
     profile: cleanProfile,
     routine: cleanRoutine,
@@ -594,6 +782,7 @@ export function validateBackupPayload(rawObj) {
     aiQuestions: cleanAiQuestions,
     reviewQueue: cleanReviewQueue,
     weaknessCauses: cleanWeaknessCauses,
+    officialReports: cleanOfficialReports,
     preferences: cleanPreferences,
   };
 
@@ -610,6 +799,7 @@ export function validateBackupPayload(rawObj) {
         aiQuestions: cleanAiQuestions.length,
         reviewQueue: Object.keys(cleanReviewQueue).length,
         weaknessCauses: Object.keys(cleanWeaknessCauses).length,
+        officialReports: cleanOfficialReports.length,
         routineCompleted: cleanRoutine.completed.length,
       },
     },
@@ -644,6 +834,7 @@ export function applyBackupData(cleanData) {
   saveAiQuestions(cleanData.aiQuestions);
   saveReviewQueue(cleanData.reviewQueue);
   saveWeaknessCauses(cleanData.weaknessCauses);
+  const savedOfficialReports = saveOfficialReports(cleanData.officialReports || []);
   saveSettings(nextSettings);
 
   return {
@@ -654,6 +845,7 @@ export function applyBackupData(cleanData) {
     aiQuestions: cleanData.aiQuestions,
     reviewQueue: cleanData.reviewQueue,
     weaknessCauses: cleanData.weaknessCauses,
+    officialReports: savedOfficialReports,
     settings: nextSettings,
   };
 }
@@ -740,6 +932,7 @@ export async function hydrateMissingFromDurableStore(idbOverrides = {}) {
       aiQuestions: loadAiQuestions(),
       reviewQueue: loadReviewQueue(),
       weaknessCauses: loadWeaknessCauses(),
+      officialReports: loadOfficialReports(),
       settings: loadSettings(),
     },
   };

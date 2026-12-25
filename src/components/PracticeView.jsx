@@ -163,6 +163,7 @@ export default function PracticeView({
   customKeywords,
   reviewQueue = {},
   weaknessCauses = {},
+  officialWeaknessContext = '',
   practiceFilter = { reviewMode: false, causeFilter: 'all', focusQuestionId: null },
   onChangePracticeFilter,
   onToggleReviewItem,
@@ -590,6 +591,7 @@ export default function PracticeView({
             question={current}
             settings={settings}
             customKeyword={myKwText}
+            officialWeaknessContext={officialWeaknessContext}
             selectedCause={weaknessCauses?.[current.id] || ''}
             onSelectCause={(causeKey) => onSetWeaknessCause?.(current.id, causeKey)}
             onSaveResult={onSaveResult}

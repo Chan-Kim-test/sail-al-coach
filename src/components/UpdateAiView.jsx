@@ -63,6 +63,7 @@ export default function UpdateAiView({
   aiQuestions,
   reviewQueue,
   weaknessCauses,
+  officialReports = [],
   cloudStatus = 'idle',
   cloudError = '',
   cloudNotice = null,
@@ -179,6 +180,7 @@ export default function UpdateAiView({
       aiQuestions,
       reviewQueue,
       weaknessCauses,
+      officialReports,
       settings,
     };
     if (!hasAnyUserRecords(stateSnap)) {
@@ -190,7 +192,7 @@ export default function UpdateAiView({
     const ok = downloadJsonFile(filename, payload);
     if (ok) {
       onToast?.(
-        `전체 기록 백업 저장! (녹음 ${payload.counts.history}회 · 키워드 ${payload.counts.customKeywords}개 · 복습 큐 ${payload.counts.reviewQueue}개)`
+        `전체 기록 백업 저장! (녹음 ${payload.counts.history}회 · 키워드 ${payload.counts.customKeywords}개 · 공식 리포트 ${payload.counts.officialReports}건)`
       );
     } else {
       onToast?.('현재 화면에서 파일 다운로드를 시작하지 못했습니다. 클라우드 백업을 이용해 주세요.');
@@ -598,7 +600,7 @@ export default function UpdateAiView({
               <div style={{ fontSize: 12.5 }}>
                 <strong>클라우드에 더 최신 기록이 있습니다</strong>
                 <div style={{ color: 'var(--text-secondary)' }}>
-                  {formatBackupTimestamp(cloudNotice.updatedAt)} · 녹음 {cloudNotice.counts?.history || 0}회 · 키워드 {cloudNotice.counts?.customKeywords || 0}개
+                  {formatBackupTimestamp(cloudNotice.updatedAt)} · 녹음 {cloudNotice.counts?.history || 0}회 · 키워드 {cloudNotice.counts?.customKeywords || 0}개 · 공식 리포트 {cloudNotice.counts?.officialReports || 0}건
                 </div>
               </div>
               <button
@@ -784,7 +786,7 @@ export default function UpdateAiView({
                 )}
               </div>
               <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
-                발화 기록 {pendingRestore.counts.history}회 · 키워드 메모 {pendingRestore.counts.customKeywords}개 · AI 문제 {pendingRestore.counts.aiQuestions}개 · 복습 큐 {pendingRestore.counts.reviewQueue}개 · 원인 태그 {pendingRestore.counts.weaknessCauses}개
+                발화 기록 {pendingRestore.counts.history}회 · 키워드 메모 {pendingRestore.counts.customKeywords}개 · 공식 리포트 {pendingRestore.counts.officialReports || 0}건 · AI 문제 {pendingRestore.counts.aiQuestions}개 · 복습 큐 {pendingRestore.counts.reviewQueue}개 · 원인 태그 {pendingRestore.counts.weaknessCauses}개
               </div>
               <p style={{ fontSize: 12, color: 'var(--warning)', marginTop: 8, lineHeight: 1.45 }}>
                 현재 기록 위에 덮어씁니다. <strong>복원 직전에 현재 기기의 기록을 안전 백업 파일로 자동 내려받아</strong> 두니 언제든 되돌릴 수 있습니다.

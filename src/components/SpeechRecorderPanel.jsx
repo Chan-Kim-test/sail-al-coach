@@ -84,6 +84,7 @@ export default function SpeechRecorderPanel({
   question,
   settings,
   customKeyword = '',
+  officialWeaknessContext = '',
   maxSeconds = 120,
   compact = false,
   selectedCause = '',
@@ -794,6 +795,7 @@ export default function SpeechRecorderPanel({
         apiKey: settings.geminiApiKey,
         model: settings.geminiModel,
         customKeyword,
+        officialWeaknessContext,
       });
       if (!mountedRef.current) return;
       setAiResult(res);
