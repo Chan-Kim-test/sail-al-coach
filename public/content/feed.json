@@ -1,7 +1,16 @@
 {
-  "version": "2026.12.23",
-  "updatedAt": "2026.12.23",
+  "version": "2026.12.25",
+  "updatedAt": "2026-12-25",
   "changelog": [
+    {
+      "version": "2026.12.25",
+      "date": "2026-12-25",
+      "highlights": [
+        "가이드 탭 서베이 공략에 SAIL 추가 시사 서베이(교육·문화·사회·기후 중 선택) 최적 조합 [문화 + 기후(환경)] 및 결합형 마지막 문제 4단 대처 공식 추가",
+        "'내 맞춤 (공연장·공원·카페)' 카테고리에 결합형 마지막 문제 4문항(공원×기후, 카페×환경, 콘서트×문화, 여행×문화) 추가",
+        "모의고사 탭에 'SAIL 결합형 마지막 문제 대비 세트 (내 서베이 × 문화·기후)' 추가"
+      ]
+    },
     {
       "version": "2026.12.23",
       "date": "2026-12-23",
@@ -207,6 +216,11 @@
         "topic": "내 맞춤 12개 확정 조합 (콘서트·공원·카페 중심)",
         "recommendation": "여가5(콘서트·공연·영화·공원·카페) + 취미1(음악감상) + 운동3(걷기·조깅·운동안함) + 휴가3(집휴가·국내·해외여행)",
         "detail": "① [콘서트+공연+음악감상]은 좋아하는 가수·공연장 1곳으로 3개 주제를 동시 커버! ② [집 앞 공원+걷기+카페]는 우리 동네 산책 루틴 1개로 커버! ③ [운동을 전혀 하지 않음]은 12개 카운트를 채우면서 출제 부담을 줄이는 꿀 항목입니다."
+      },
+      {
+        "topic": "SAIL 추가 시사 서베이 (교육·문화·사회·기후 중 선택) & 결합형 마지막 문제 공략",
+        "recommendation": "2개 선택 시 [문화 + 기후(환경)] 추천! (3개 선택 시 + 사회 / 교육은 어휘가 까다로워 비추천)",
+        "detail": "최근 SAIL 후기처럼 콤보 마지막 문제가 '내 일상 서베이 × 추가 시사 서베이'를 엮어서 출제됩니다. ① [문화]는 콘서트·공연·영화·음악·카페·여행과 그대로 연결되고, ② [기후/환경]은 공원·산책·카페(텀블러)·여행(날씨)과 쉬운 단어(hotter summers, air quality, reusable cups)로 풀기 쉽습니다. 대처 공식: 1문장만 시사 결론으로 받고, 2문장째부터 'Actually, in my own case...'로 바로 내 실제 경험(집 앞 공원·단골 카페·콘서트장)을 끌어오면 멘붕 없이 AL 문단이 완성됩니다."
       },
       {
         "topic": "IH → AL 마지막 체크 3가지",
@@ -1213,6 +1227,98 @@
         "마무리(현재): Even today, whenever I feel overwhelmed, I still think back to that message."
       ],
       "sampleAL": "Actually, a show that really cheered me up happened to come into my life about two years ago when I was going through a pretty stressful season at work. I was working long hours and constantly worrying that I wasn't moving fast enough compared to my peers. One rainy Saturday, I randomly turned on a quiet slice-of-life drama that a friend had recommended. What really resonated with me was how the characters celebrated small, ordinary victories rather than chasing perfection. Watching it helped me breathe a little easier and stop being so hard on myself. Even now, I still listen to its soundtrack whenever I need to calm down."
+    },
+    {
+      "id": "q-combo-climate-park",
+      "category": "내 맞춤 (공연장·공원·카페)",
+      "topic": "공원·산책 × 기후 변화",
+      "difficulty": "Level 3 (결합형 AL 핵심)",
+      "frameId": "fr-issue",
+      "prompt": "How has climate change or unpredictable weather affected the way people enjoy parks and outdoor activities in your neighborhood? Give specific examples from your own experience.",
+      "koreanIntent": "기후 변화·이상 기온이 동네 공원·산책 문화에 미친 영향 (시사 1줄 → 내 공원 경험 전환)",
+      "targetTense": "mixed",
+      "targetSeconds": 100,
+      "keywords": [
+        "hotter summers & sudden rain (더워진 여름과 갑작스러운 비)",
+        "evening walks instead of noon (낮 대신 저녁 산책)",
+        "shaded paths & indoor breaks (그늘길과 실내 휴식)"
+      ],
+      "skeleton": [
+        "결론+시간벌기: That's a big topic, let me think for a second. Overall, I'd say climate change has really changed how people use my neighborhood park.",
+        "기후 현상 1줄: These days, summers feel much hotter and the weather is way less predictable than before.",
+        "내 공원 경험(과거): Actually, in my own case, when I walked in my neighborhood park last summer, it got too humid in the afternoon, so I started going late in the evening.",
+        "마무리(현재): So overall, I think more people will keep shifting their outdoor routines to fit the changing weather."
+      ],
+      "sampleAL": "That's a big topic, let me think for a second. Overall, I'd say climate change has really changed how people enjoy my neighborhood park. These days, summers feel much hotter and the weather is less predictable than it used to be. Actually, in my own case, when I tried walking there last summer around two in the afternoon, it felt way too hot and humid. I ended up stopping at a shaded bench and decided to switch to evening walks instead. Since then, I noticed many neighbors also started walking after sunset. So overall, people are still enjoying parks, just at different times."
+    },
+    {
+      "id": "q-combo-climate-cafe",
+      "category": "내 맞춤 (공연장·공원·카페)",
+      "topic": "단골 카페 × 환경 보호",
+      "difficulty": "Level 3 (결합형 AL 핵심)",
+      "frameId": "fr-issue",
+      "prompt": "These days, many cafes are making eco-friendly changes, such as reducing single-use plastic cups. How have these environmental efforts affected your cafe experience, and what do you think about them?",
+      "koreanIntent": "카페의 일회용품 줄이기·친환경 변화가 내 카페 이용에 미친 영향 (환경 → 단골 카페 경험)",
+      "targetTense": "mixed",
+      "targetSeconds": 100,
+      "keywords": [
+        "reusable mugs & tumblers (다회용 머그컵·텀블러)",
+        "small discount & habit change (소액 할인과 습관 변화)",
+        "slightly inconvenient at first (처음엔 약간 불편했지만 적응)"
+      ],
+      "skeleton": [
+        "결론: Overall, I think eco-friendly changes at cafes are definitely a good step, even if they felt a little inconvenient at first.",
+        "변화 설명: These days, most cafes serve drinks in mugs for dine-in customers and offer small discounts for bringing a tumbler.",
+        "내 단골 카페 경험(과거): At first, I thought carrying a tumbler would be annoying, but when I tried it at my regular cafe, it turned out to be really easy and saved a little money.",
+        "마무리(현재): Looking back, it helped me build a simple green habit without changing my daily coffee routine."
+      ],
+      "sampleAL": "Overall, I think eco-friendly changes at cafes are definitely a good move. These days, most cafes use real mugs for dine-in guests and cut down on plastic straws and cups. At first, I thought carrying my own tumbler would be really annoying. However, one day last year, my favorite cafe started giving a small discount for personal cups, so I decided to try it. It turned out to be much easier than I expected, and it even kept my coffee cold longer. Looking back, I'm glad I tried it because one small habit at my regular cafe helps the environment."
+    },
+    {
+      "id": "q-combo-culture-concert",
+      "category": "내 맞춤 (공연장·공원·카페)",
+      "topic": "콘서트·음악 × 현대 문화",
+      "difficulty": "Level 3 (결합형 AL 핵심)",
+      "frameId": "fr-issue",
+      "prompt": "Concerts and live performances have become a major part of modern culture. How has concert culture changed compared to the past, and why do you think live cultural experiences matter so much today?",
+      "koreanIntent": "콘서트·공연 문화의 변화와 현대 사회에서 라이브 문화 경험이 갖는 의미 (문화 → 내 콘서트 경험)",
+      "targetTense": "mixed",
+      "targetSeconds": 100,
+      "keywords": [
+        "global fans & online sharing (해외 팬과 온라인 공유)",
+        "real live energy vs screens (화면과 다른 생생한 현장 에너지)",
+        "stress relief & shared emotion (스트레스 해소와 감정 공유)"
+      ],
+      "skeleton": [
+        "결론: Overall, I'd say live concerts matter more than ever because people want real experiences beyond their phone screens.",
+        "과거 vs 현재 변화: Compared to the past, concert culture has become much bigger and more global, with fans sharing clips online right away.",
+        "내 공연장 경험(과거): Actually, I still remember one concert I attended last year where I saw international fans singing along together, and the live energy was amazing.",
+        "마무리: So overall, even with streaming apps everywhere, live shows still connect people in a special way."
+      ],
+      "sampleAL": "Overall, I'd say live concerts have become an even bigger part of modern culture today. Compared to the past, concert culture is much more global, and people love sharing short clips online right after a show. Even though we can watch almost any video on our phones, real live energy feels completely different. Actually, when I went to a concert hall last year, I noticed many foreign fans singing along to every song together. Everyone looked genuinely happy and forgot about daily stress for two hours. So overall, I think live cultural experiences will continue to bring people closer together."
+    },
+    {
+      "id": "q-combo-culture-travel",
+      "category": "내 맞춤 (공연장·공원·카페)",
+      "topic": "여행 × 현지 문화 경험",
+      "difficulty": "Level 3 (결합형 AL 핵심)",
+      "frameId": "fr-issue",
+      "prompt": "When people travel domestically or abroad, how does experiencing local culture—such as cafes, parks, or performances—affect them? Share a specific cultural moment you remember from a trip.",
+      "koreanIntent": "국내·해외 여행에서 현지 문화(카페·공원·공연)를 경험하며 느낀 점과 기억에 남는 순간",
+      "targetTense": "mixed",
+      "targetSeconds": 100,
+      "keywords": [
+        "everyday local vibe (화려한 관광지보다 현지 일상 분위기)",
+        "slow pace at a local cafe (현지 카페에서의 여유)",
+        "broadened my perspective (시야가 넓어짐)"
+      ],
+      "skeleton": [
+        "결론: Overall, I think experiencing everyday local culture is the best part of traveling, even more than seeing famous landmarks.",
+        "이유: Sitting in a local cafe or walking in a city park lets you see how local people actually live and relax.",
+        "내 여행 경험(과거): I still remember one time when I traveled and spent a quiet afternoon at a small local cafe near a park, watching people chat and listen to live music.",
+        "마무리: Looking back, that simple cultural moment stayed in my memory much longer than any souvenir."
+      ],
+      "sampleAL": "Overall, I think experiencing everyday local culture is the best part of any trip. Famous tourist spots are nice, of course, but spending time at a local cafe or park shows how people really live and slow down. I still remember one time when I traveled and accidentally walked into a quiet cafe next to a small park. People were chatting slowly, and a local musician played soft songs by the window. I just sat there with a warm coffee and enjoyed the peaceful mood. Looking back, that simple cultural moment stayed in my memory longer than any photo."
     }
   ],
   "mockSets": [
@@ -1227,6 +1333,19 @@
         "q-concert-2",
         "q-concert-3",
         "q-park-1"
+      ]
+    },
+    {
+      "id": "mock-sail-combo-final",
+      "title": "SAIL 결합형 마지막 문제 대비 (내 서베이 × 문화·기후)",
+      "subtitle": "공원×기후 → 카페×환경 → 콘서트×문화 → 여행×문화 (최신 후기 반영 4문항)",
+      "durationMin": 8,
+      "difficulty": "내 맞춤 · Level 3 (결합형 AL)",
+      "questionIds": [
+        "q-combo-climate-park",
+        "q-combo-climate-cafe",
+        "q-combo-culture-concert",
+        "q-combo-culture-travel"
       ]
     },
     {
