@@ -299,20 +299,35 @@ async function callGemini({
 
 export async function evaluateWithGemini({
   question,
-  transcript,
+  transcript = '',
   metrics,
   apiKey,
   model,
   customKeyword = '',
   officialWeaknessContext = '',
+  audioBlob = null,
+  audioMimeType = '',
+  attachAudio = true,
 }) {
+  const shouldAttachAudio = Boolean(
+    attachAudio && audioBlob && audioBlob.size > 0 && audioBlob.size <= 15 * 1024 * 1024
+  );
+  const cleanTranscript = String(transcript || '').trim();
+  const displayTranscript = cleanTranscript || '(녹음 음성 직접 분석 — 텍스트 없음)';
   const kwNote = String(customKeyword || '').trim();
   const customKwSection = kwNote
     ? `\n[학습자가 미리 메모한 내 실제 경험 키워드]\n${kwNote}\n(slowSpeakerRewrite를 작성할 때 위 실제 경험 키워드를 최대한 자연스럽게 반영해 주세요.)\n`
     : '';
   const officialNote = String(officialWeaknessContext || '').trim();
   const officialSection = officialNote
-    ? `\n[최근 회사 공식 모의고사 리포트 참고 약점]\n${officialNote}\n(주의: 과거 리포트의 등급이나 약점 때문에 이번 발화 등급을 미리 깎지 마세요. 이번 발화 텍스트 자체에 해당 오류가 없으면 반드시 '양호'로 판정하세요.)\n`
+    ? `\n[최근 회사 공식 모의고사 리포트 참고 약점]\n${officialNote}\n(주의: 과거 리포트의 등급이나 약점 때문에 이번 발화 등급을 미리 깎지 마세요. 이번 발화 텍스트/음성 자체에 해당 오류가 없으면 반드시 '양호'로 판정하세요.)\n`
+    : '';
+  const audioSection = shouldAttachAudio
+    ? `\n[실제 녹음 음성 직접 청취 지침 — 최우선]\n첨부된 오디오 파일을 끝까지 직접 듣고 발음·억양·말하기 습관을 함께 평가하세요.\n1) pronunciation: -ed/-s 끝소리 명료도, 자음/모음 구분, 단어 강세 및 AI STT 인식 정확도를 1~2문장으로 진단하세요.\n2) intonationTone: 자연스러운 일상 구어체 억양·리듬(casual & natural)인지, 외워 읽듯 단조로운 톤(slightly 'written')인지 1~2문장으로 진단하세요.\n3) deliveryHabit: 실제 음성에서 들리는 문장 중간 말 꺾임(false starts), 자기 수정(self-correction / reformulation), 주저 호흡, 침묵 구간을 1~2문장으로 진단하세요.${
+        cleanTranscript
+          ? '\n- [학습자 발화 STT 텍스트]는 참고용이며, 오디오와 다른 부분이 있으면 실제 들린 발음을 우선 평가하세요. heardTranscript는 빈 문자열("")로 두세요.'
+          : '\n- 입력 STT 텍스트가 비어 있으므로, 실제 들린 영어를 문법 교정 없이 있는 그대로(verbatim) heardTranscript에 받아적은 뒤 평가하세요.'
+      }\n`
     : '';
   const markerList = Array.isArray(metrics?.matchedMarkers) && metrics.matchedMarkers.length > 0
     ? metrics.matchedMarkers.join(', ')
@@ -323,17 +338,29 @@ export async function evaluateWithGemini({
   const repeatList = Array.isArray(metrics?.repeatedWords) && metrics.repeatedWords.length > 0
     ? metrics.repeatedWords.join(', ')
     : '없음';
+  const audioFeedbackSchema = shouldAttachAudio
+    ? `{
+    "pronunciation": "-ed/-s 끝소리·자음·강세·STT 명료도 1~2문장",
+    "intonationTone": "구어체 억양·자연스러움 vs 책 읽는 톤 1~2문장",
+    "deliveryHabit": "실제 들린 말 꺾임(false starts)·자기수정·호흡·침묵 1~2문장"
+  }`
+    : 'null';
 
   const prompt = `당신은 삼성 사내 AI 영어 말하기 시험(SAIL / 멀티캠퍼스 공식 리포트 기준) 및 ACTFL 공식 채점자입니다.
-과거 이력이나 선입견 없이 오직 아래 [학습자 발화 STT 텍스트]와 [측정 지표]만 보고 객관적으로 등급을 판정하세요.
+과거 이력이나 선입견 없이 오직 아래 [학습자 발화 STT 텍스트]${shouldAttachAudio ? ', [첨부된 실제 녹음 음성]' : ''}, [측정 지표]만 보고 객관적으로 등급을 판정하세요.
 공식 SAIL 리포트의 4대 영역(Fluency·Grammar·Vocabulary·Coherence)과 5대 핵심 오류(Tense·S-V agreement·Plurals·Prepositions·Articles) 기준으로 정확히 진단해 주세요.
+
+[시험 성격 규칙 — General English Speaking Test]
+- 이 시험은 딱딱한 에세이·문어체가 아니라 **casual하고 natural한 구어체 영어**를 평가합니다.
+- 자연스러운 filler word(Honestly, Actually, You know, Let me think, To be honest, I mean, Well 등)는 감점이 아니라 오히려 허용·권장됩니다.
+- 외워 읽는 듯한 경직된 문어체 톤(slightly 'written'), 문장 중간 말 꺾임(false starts / reformulation / self-correction), 전환어 없이 and/but/so로만 이어 화제가 점프하는 현상은 SAIL AI 채점의 핵심 감점 포인트로 명확히 짚어 주세요.
 
 [문제]
 ${question.prompt}
-(의도: ${question.koreanIntent}, 핵심 시제: ${question.targetTense})${customKwSection}${officialSection}
+(의도: ${question.koreanIntent}, 핵심 시제: ${question.targetTense})${customKwSection}${officialSection}${audioSection}
 
 [학습자 발화 STT 텍스트]
-${transcript}
+${displayTranscript}
 
 [측정 지표]
 - 단어 수: ${metrics.wordCount}단어, 속도: ${metrics.wpm} WPM
@@ -347,31 +374,34 @@ ${transcript}
   1) 85~90단어 이상 완결된 문단 구조(도입/결론 → 전개/구체 경험 → 마무리)
   2) 문제 핵심 시제(past/mixed/present)를 안정적으로 유지
   3) 전환 연결어(However, On top of that, Compared to, For instance, Overall 등) 2개 이상 자연스럽게 사용
-  4) 최장 침묵 3.5초 미만, 치명적 의미 왜곡·과도한 연속 반복 없음
+  4) 최장 침묵 3.5초 미만, 치명적 의미 왜곡·과도한 연속 반복/말 꺾임 없음
   → **중요**: 사소한 관사·전치사·어감 아쉬움이 0~2개 있더라도 위 조건을 충족하면 **반드시 "AL"**을 부여하세요. 이미 자연스럽고 완결된 AL 모범 답안 수준이라면 망설이지 말고 "AL"을 주세요.
 - **IH+**: 문단 길이(70단어+)와 내용 전달은 좋으나, 시제 흔들림 / 5대 문법 오류 3건 이상 / 단순 연결어(and/so/but) 위주 / 최장 침묵 3.5~4.5초 중 1~2가지가 AL 기준에 못 미침.
 - **IH**: 의사소통은 가능하나 문단이 짧거나(50~70단어), 문법 오류·단어 반복·긴 멈춤이 답변 전반에 두드러짐.
-- **IM3**: 50단어 미만 단문 나열, 시제 붕괴 또는 심각한 멈춤/반복.
+- **IM3**: 50단어 미만 단문 나열, 시제 붕괴 또는 심각한 멈춤/반복/말 꺾임.
 
 채점 & 교정 원칙:
-- errorAnalysis의 5개 항목(Tense, S-V agreement, Plurals, Prepositions, Articles)은 실제 텍스트에 오류가 없으면 반드시 "양호"라고 적으세요.
-- grammarFixes: 실제 오류가 있으면 1~4개 교정(공식 5대 오류 및 Coherence 우선). **이번 발화가 이미 문법적으로 자연스러운 AL 수준이라면 억지로 오류를 만들어내지 말고, grammarFixes를 빈 배열 []로 두거나 정말 도움이 되는 자연스러운 표현 개선 1개만 제시하세요.**
+- errorAnalysis의 5개 항목(Tense, S-V agreement, Plurals, Prepositions, Articles)은 실제 발화에 오류가 없으면 반드시 "양호"라고 적으세요.
+- grammarFixes: 실제 오류가 있으면 1~4개 교정(공식 5대 오류 및 Coherence/Fluency 우선). **이번 발화가 이미 문법적으로 자연스러운 AL 수준이라면 억지로 오류를 만들어내지 말고, grammarFixes를 빈 배열 []로 두거나 정말 도움이 되는 자연스러운 구어체 개선 1개만 제시하세요.**
+- recommendedFillers: 이번 답변 흐름에서 바로 써먹기 좋은 자연스러운 구어체 filler word 2~3개를 골라 phrase(영어), whereKo(어느 타이밍에 넣으면 좋은지 1줄), exampleEn(짧은 적용 예문 1줄)으로 추천하세요.
 - slowSpeakerRewrite(95~120단어)는 다음 4가지 원칙을 지키세요:
-  1) 복잡한 복문을 피하고 짧고 명확한 문장으로 쪼갤 것 (문법 오류 방지)
-  2) and/so/but 반복 대신 On top of that, However, For instance, So overall 중 2~3개로 전환할 것
-  3) 관사(a/the), 전치사(go to the park, listen to music), 복수형(-s), 시제·수일치를 정확히 맞출 것
-  4) 학습자의 원래 내용과 실제 경험 키워드를 최대한 살릴 것
+  1) 딱딱한 문어체를 피하고 자연스러운 casual/natural 구어체 AL 영어로 쓸 것 (자연스러운 filler 1~2개 포함)
+  2) 복잡한 복문을 피하고 짧고 명확한 문장으로 쪼갤 것 (문법 오류·말 꺾임 방지)
+  3) and/so/but 반복 대신 On top of that, However, For instance, So overall 중 2~3개로 전환할 것
+  4) 관사(a/the), 전치사(go to the park, listen to music), 복수형(-s), 시제·수일치를 정확히 맞추고 학습자의 원래 내용과 실제 경험 키워드를 최대한 살릴 것
 
 반드시 아래 JSON 형식으로만 응답하세요:
 {
   "estimatedGrade": "IM3 | IH | IH+ | AL 중 하나",
   "nhRisk": "낮음 | 주의 | 높음",
+  "heardTranscript": "${shouldAttachAudio && !cleanTranscript ? '실제 들린 영어 원문 그대로(verbatim)' : ''}",
   "summaryKo": "전체 평가 2문장 (이번 발화의 실제 수준에 맞춘 객관적 평가 + AL 유지 또는 도달을 위한 핵심 포인트)",
   "strengths": ["잘한 점 1", "잘한 점 2"],
+  "audioFeedback": ${audioFeedbackSchema},
   "competencies": {
-    "fluency": { "level": "AL | IH+ | IH | 보완필요", "commentKo": "긴 멈춤(pausing)과 같은 단어/구 반복 여부에 대한 1줄 진단" },
+    "fluency": { "level": "AL | IH+ | IH | 보완필요", "commentKo": "긴 멈춤(pausing), 말 꺾임(false starts), 반복 여부에 대한 1줄 진단" },
     "grammar": { "level": "AL | IH+ | IH | 보완필요", "commentKo": "복잡한 문장 오류 및 5대 문법 정확도 1줄 진단" },
-    "vocabulary": { "level": "AL | IH+ | IH | 보완필요", "commentKo": "표현 반복·우회(돌려 말하기) 여부 및 일상 어휘 진단" },
+    "vocabulary": { "level": "AL | IH+ | IH | 보완필요", "commentKo": "표현 반복·우회(돌려 말하기) 여부 및 자연스러운 일상 어휘 진단" },
     "coherence": { "level": "AL | IH+ | IH | 보완필요", "commentKo": "and/so/but 탈출 및 논리 전환어 활용 진단" }
   },
   "errorAnalysis": {
@@ -389,16 +419,39 @@ ${transcript}
       "reasonKo": "구체적인 교정 이유"
     }
   ],
-  "slowSpeakerRewrite": "짧은 단문 + AL 전환어 + 정확한 관사/전치사/복수/시제로 다듬은 95~120단어 영어 리라이팅",
+  "recommendedFillers": [
+    {
+      "phrase": "Actually, come to think of it,",
+      "whereKo": "이유에서 내 경험으로 넘어갈 때",
+      "exampleEn": "Actually, come to think of it, I went there last weekend."
+    }
+  ],
+  "slowSpeakerRewrite": "자연스러운 구어체 AL 필러 + 짧은 단문 + AL 전환어 + 정확한 관사/전치사/복수/시제로 다듬은 95~120단어 영어 리라이팅",
   "nextActionKo": "다음 녹음에서 딱 1가지만 고칠 실천 미션 (이미 AL이면 유지 포인트)"
 }`;
+
+  let extraParts = [];
+  if (shouldAttachAudio) {
+    const cleanMime = normalizeAudioMimeType(audioMimeType || audioBlob.type);
+    const base64Data = await blobToBase64(audioBlob);
+    extraParts = [
+      {
+        inlineData: {
+          mimeType: cleanMime,
+          data: base64Data,
+        },
+      },
+    ];
+  }
 
   const { data, usedModel, fallbackFrom } = await callGemini({
     apiKey,
     model,
     prompt,
+    extraParts,
     thinkingMode: 'low',
     allowFallback: true,
+    timeoutMs: shouldAttachAudio ? 45000 : 25000,
   });
 
   const normComp = (obj) => ({
@@ -427,11 +480,39 @@ ${transcript}
         }
       : null;
 
+  const rawAudioFb = data?.audioFeedback;
+  const audioFeedback =
+    shouldAttachAudio && rawAudioFb && typeof rawAudioFb === 'object'
+      ? (() => {
+          const normalized = {
+            pronunciation: String(rawAudioFb.pronunciation || '').trim(),
+            intonationTone: String(rawAudioFb.intonationTone || '').trim(),
+            deliveryHabit: String(rawAudioFb.deliveryHabit || '').trim(),
+          };
+          return normalized.pronunciation || normalized.intonationTone || normalized.deliveryHabit
+            ? normalized
+            : null;
+        })()
+      : null;
+
+  const recommendedFillers = Array.isArray(data?.recommendedFillers)
+    ? data.recommendedFillers
+        .filter((f) => f && String(f.phrase || '').trim())
+        .map((f) => ({
+          phrase: String(f.phrase || '').trim(),
+          whereKo: String(f.whereKo || '').trim(),
+          exampleEn: String(f.exampleEn || '').trim(),
+        }))
+        .slice(0, 3)
+    : [];
+
   return {
     estimatedGrade: String(data?.estimatedGrade || 'IH'),
     nhRisk: String(data?.nhRisk || '낮음'),
+    heardTranscript: String(data?.heardTranscript || '').trim(),
     summaryKo: String(data?.summaryKo || ''),
     strengths: Array.isArray(data?.strengths) ? data.strengths.filter(Boolean).map(String) : [],
+    audioFeedback,
     competencies,
     errorAnalysis,
     grammarFixes: Array.isArray(data?.grammarFixes)
@@ -444,8 +525,10 @@ ${transcript}
             reasonKo: String(f.reasonKo || ''),
           }))
       : [],
+    recommendedFillers,
     slowSpeakerRewrite: String(data?.slowSpeakerRewrite || ''),
     nextActionKo: String(data?.nextActionKo || ''),
+    _evaluationMode: shouldAttachAudio ? 'audio' : 'text',
     _usedModel: usedModel,
     _fallbackFrom: fallbackFrom,
   };

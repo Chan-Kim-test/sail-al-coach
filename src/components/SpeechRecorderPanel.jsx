@@ -58,6 +58,18 @@ function loadSavedTimerLimit(fallback = 90) {
   return [90, 105, 120].includes(fallback) ? fallback : 90;
 }
 
+const AUDIO_EVAL_STORAGE_KEY = 'sail_coach_audio_eval_v1';
+
+function loadSavedAudioEvalPref() {
+  try {
+    const raw = window.localStorage.getItem(AUDIO_EVAL_STORAGE_KEY);
+    if (raw === '0' || raw === 'false') return false;
+  } catch {
+    // ignore
+  }
+  return true;
+}
+
 function isErrorClean(text) {
   const s = String(text || '').trim();
   return s.startsWith('양호') || s.startsWith('없음') || s.startsWith('문제 없음');
@@ -115,6 +127,7 @@ export default function SpeechRecorderPanel({
 
   const [captureMode, setCaptureMode] = useState(initialCaptureMode);
   const [timerLimit, setTimerLimit] = useState(() => loadSavedTimerLimit(maxSeconds));
+  const [audioEvalEnabled, setAudioEvalEnabled] = useState(() => loadSavedAudioEvalPref());
   const [isRecording, setIsRecording] = useState(false);
   const [sttStatus, setSttStatus] = useState('idle');
   const [elapsed, setElapsed] = useState(0);
@@ -139,6 +152,16 @@ export default function SpeechRecorderPanel({
     timerLimitRef.current = sec;
     try {
       window.localStorage.setItem(TIMER_LIMIT_KEY, String(sec));
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleToggleAudioEval = (checked) => {
+    const next = Boolean(checked);
+    setAudioEvalEnabled(next);
+    try {
+      window.localStorage.setItem(AUDIO_EVAL_STORAGE_KEY, next ? '1' : '0');
     } catch {
       // ignore
     }
@@ -799,7 +822,9 @@ export default function SpeechRecorderPanel({
   const handleGeminiGrade = async () => {
     setAiError('');
     const textToGrade = (transcript || finalTranscriptRef.current || '').trim();
-    if (!textToGrade) {
+    const hasAudio = Boolean(audioBlobRef.current && audioBlobRef.current.size > 0);
+    const attachAudio = hasAudio && audioEvalEnabled;
+    if (!textToGrade && !attachAudio) {
       runLocalDiagnostics('');
       return;
     }
@@ -809,10 +834,21 @@ export default function SpeechRecorderPanel({
       onToast?.(msg);
       return;
     }
-    const currentAnalysis =
-      analysis && lastAnalyzedTextRef.current === textToGrade
+    const recordedDur = recordedDurationRef.current || elapsedRef.current;
+    const currentAnalysis = textToGrade
+      ? analysis && lastAnalyzedTextRef.current === textToGrade
         ? analysis
-        : runLocalDiagnostics(textToGrade);
+        : runLocalDiagnostics(textToGrade)
+      : {
+          wordCount: 0,
+          wpm: 0,
+          durationSeconds: recordedDur,
+          longestSilenceSec: longestSilenceRef.current,
+          pauseCount: pauseCountRef.current,
+          matchedMarkers: [],
+          stutterRepeats: [],
+          repeatedWords: [],
+        };
     if (!currentAnalysis) return;
 
     setIsAiLoading(true);
@@ -825,14 +861,23 @@ export default function SpeechRecorderPanel({
         model: settings.geminiModel,
         customKeyword,
         officialWeaknessContext,
+        audioBlob: attachAudio ? audioBlobRef.current : null,
+        audioMimeType: attachAudio ? audioMimeRef.current || audioBlobRef.current?.type || '' : '',
+        attachAudio,
       });
       if (!mountedRef.current) return;
+      if (!textToGrade && res.heardTranscript) {
+        finalTranscriptRef.current = res.heardTranscript;
+        setTranscript(res.heardTranscript);
+        runLocalDiagnostics(res.heardTranscript, recordedDur);
+      }
       setAiResult(res);
       setAiError('');
+      const doneLabel = res._evaluationMode === 'audio' ? '음성 포함 AL 교정 완료!' : '정밀 AL 교정 완료!';
       onToast?.(
         res._fallbackFrom
-          ? `${res._fallbackFrom} 한도/지연으로 ${res._usedModel}로 자동 전환해 AL 교정을 완료했어요!`
-          : `Gemini AI 정밀 AL 교정 완료! (${res._usedModel})`
+          ? `${res._fallbackFrom} 한도/지연으로 ${res._usedModel}로 자동 전환해 ${doneLabel}`
+          : `Gemini AI ${doneLabel} (${res._usedModel})`
       );
       setTimeout(() => {
         aiResultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -849,6 +894,7 @@ export default function SpeechRecorderPanel({
     }
   };
 
+  const willSendAudio = Boolean(audioUrl && audioEvalEnabled);
   const timePct = Math.min(100, Math.round((elapsed / timerLimit) * 100));
   const liveText = `${transcript}${interimText ? ` ${interimText}` : ''}`.trim();
 
@@ -887,7 +933,7 @@ export default function SpeechRecorderPanel({
               ? '마이크를 실시간 영어 인식에만 단독 연결합니다 (안드로이드 마이크 충돌 방지 · 오디오 파일은 남지 않음).'
               : '말하는 즉시 실시간으로 영어 문장을 받아적고 WPM·침묵을 진단합니다.'
             : settings?.geminiApiKey?.trim()
-              ? '내 목소리를 녹음해 다시 듣고, 종료 즉시 Gemini AI가 영어로 정확히 받아적어 진단합니다.'
+              ? '내 목소리를 녹음해 다시 듣고, Gemini AI가 실제 음성(발음·억양·말 꺾임)까지 직접 듣고 교정합니다.'
               : '내 목소리를 녹음해 끝음·시제를 다시 들을 수 있습니다. (AI 받아쓰기는 Gemini API 키 등록 시 자동 실행)'}
         </div>
 
@@ -1017,6 +1063,42 @@ export default function SpeechRecorderPanel({
               <Sparkles size={14} color="#D96831" />
               {isTranscribing ? 'Gemini 음성 받아쓰는 중...' : 'Gemini AI로 음성 받아쓰기'}
             </button>
+            <label
+              htmlFor="toggle-audio-eval"
+              className="step-card"
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 8,
+                padding: '8px 10px',
+                marginTop: 2,
+                cursor: isAiLoading || isTranscribing ? 'not-allowed' : 'pointer',
+              }}
+            >
+              <input
+                id="toggle-audio-eval"
+                type="checkbox"
+                checked={audioEvalEnabled}
+                disabled={isAiLoading || isTranscribing}
+                onChange={(e) => handleToggleAudioEval(e.target.checked)}
+                style={{ marginTop: 2, accentColor: '#D96831' }}
+              />
+              <span style={{ display: 'block', lineHeight: 1.4 }}>
+                <strong style={{ fontSize: 12.5, color: 'var(--bg-navy)' }}>
+                  🎙️ 녹음 음성 직접 분석 포함 (발음 · 억양 · 말 꺾임)
+                </strong>
+                <span
+                  style={{
+                    display: 'block',
+                    fontSize: 11.5,
+                    color: 'var(--text-secondary)',
+                    marginTop: 2,
+                  }}
+                >
+                  켜면 Gemini가 녹음 파일을 직접 듣고 발음·구어체 억양·중간 말 꺾임까지 교정합니다. (끄면 텍스트만 빠르게 교정)
+                </span>
+              </span>
+            </label>
           </div>
         )}
 
@@ -1033,6 +1115,13 @@ export default function SpeechRecorderPanel({
                 style={{ fontSize: 11.5, padding: '4px 9px' }}
                 disabled={isTranscribing}
                 onClick={() => {
+                  audioBlobRef.current = null;
+                  audioMimeRef.current = '';
+                  if (audioUrlRef.current) {
+                    URL.revokeObjectURL(audioUrlRef.current);
+                    audioUrlRef.current = null;
+                  }
+                  setAudioUrl(null);
                   setTranscript(question.sampleAL);
                   finalTranscriptRef.current = question.sampleAL;
                   elapsedRef.current = 72;
@@ -1078,7 +1167,13 @@ export default function SpeechRecorderPanel({
               disabled={isAiLoading || isTranscribing}
             >
               <Sparkles size={16} color="#D96831" />
-              {isAiLoading ? 'AI 채점 중...' : 'Gemini AL 교정'}
+              {isAiLoading
+                ? willSendAudio
+                  ? '음성·발음 분석 중...'
+                  : 'AI 채점 중...'
+                : willSendAudio
+                  ? 'Gemini 음성 AL 교정'
+                  : 'Gemini AL 교정'}
             </button>
           </div>
         )}
@@ -1232,11 +1327,19 @@ export default function SpeechRecorderPanel({
             <span className="tag tag-accent">AI 예상 {aiResult.estimatedGrade}</span>
           </div>
           {aiResult._usedModel && (
-            <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: -6, marginBottom: 8 }}>
-              분석 모델: <code className="mono-num">{aiResult._usedModel}</code>
-              {aiResult._fallbackFrom && (
-                <span> (자동 전환됨 · 기존 {aiResult._fallbackFrom})</span>
-              )}
+            <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: -6, marginBottom: 8, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+              <span>
+                분석 모델: <code className="mono-num">{aiResult._usedModel}</code>
+                {aiResult._fallbackFrom && (
+                  <span> (자동 전환됨 · 기존 {aiResult._fallbackFrom})</span>
+                )}
+              </span>
+              <span
+                className={`tag ${aiResult._evaluationMode === 'audio' ? 'tag-accent' : ''}`}
+                style={{ fontSize: 10.5, padding: '1px 7px' }}
+              >
+                {aiResult._evaluationMode === 'audio' ? '🎙️ 실제 음성 직접 분석' : '📝 텍스트 기반 분석'}
+              </span>
             </div>
           )}
           <p style={{ fontSize: 13.5, color: 'var(--text-primary)', lineHeight: 1.6 }}>
@@ -1262,6 +1365,36 @@ export default function SpeechRecorderPanel({
                   • {item}
                 </div>
               ))}
+            </div>
+          )}
+
+          {aiResult.audioFeedback && (
+            <div className="stack-sm" style={{ marginTop: 14 }}>
+              <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--bg-navy)' }}>
+                🎙️ 실제 음성 분석 (발음 · 억양 · 말 꺾임)
+              </div>
+              <div className="step-card" style={{ padding: '10px 12px', marginTop: 0 }}>
+                <div className="stack-sm" style={{ gap: 8 }}>
+                  {aiResult.audioFeedback.pronunciation && (
+                    <div style={{ fontSize: 12.5, lineHeight: 1.5, color: 'var(--text-primary)' }}>
+                      <strong style={{ color: 'var(--bg-navy)' }}>발음 명료도 (-ed·-s·강세):</strong>{' '}
+                      {aiResult.audioFeedback.pronunciation}
+                    </div>
+                  )}
+                  {aiResult.audioFeedback.intonationTone && (
+                    <div style={{ fontSize: 12.5, lineHeight: 1.5, color: 'var(--text-primary)' }}>
+                      <strong style={{ color: 'var(--bg-navy)' }}>억양 · 구어체 자연스러움:</strong>{' '}
+                      {aiResult.audioFeedback.intonationTone}
+                    </div>
+                  )}
+                  {aiResult.audioFeedback.deliveryHabit && (
+                    <div style={{ fontSize: 12.5, lineHeight: 1.5, color: 'var(--text-primary)' }}>
+                      <strong style={{ color: 'var(--bg-navy)' }}>말 꺾임(false start) · 호흡:</strong>{' '}
+                      {aiResult.audioFeedback.deliveryHabit}
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           )}
 
@@ -1396,6 +1529,44 @@ export default function SpeechRecorderPanel({
               </div>
             )}
           </div>
+
+          {Array.isArray(aiResult.recommendedFillers) && aiResult.recommendedFillers.length > 0 && (
+            <div className="stack-sm" style={{ marginTop: 14 }}>
+              <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--bg-navy)' }}>
+                💬 이 답변에 어울리는 자연스러운 필러 추천
+              </div>
+              <div className="stack-sm" style={{ gap: 6 }}>
+                {aiResult.recommendedFillers.map((item, idx) => (
+                  <div key={idx} className="step-card" style={{ padding: '8px 10px', marginTop: 0 }}>
+                    <div className="row-between" style={{ gap: 8 }}>
+                      <strong className="en-text" style={{ fontSize: 13, color: 'var(--bg-navy)' }}>
+                        {item.phrase}
+                      </strong>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        style={{ padding: '3px 8px', fontSize: 11.5 }}
+                        onClick={() => speakEnglish(item.phrase, { rate: settings?.ttsRate || 0.9 })}
+                      >
+                        <Volume2 size={13} />
+                        듣기
+                      </button>
+                    </div>
+                    {item.whereKo && (
+                      <div className="step-card-tip" style={{ marginTop: 3 }}>
+                        {item.whereKo}
+                      </div>
+                    )}
+                    {item.exampleEn && (
+                      <div className="en-text" style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 3 }}>
+                        예: {item.exampleEn}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {aiResult.slowSpeakerRewrite && (
             <div style={{ marginTop: 14 }}>

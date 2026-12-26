@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sail-al-coach-v19';
+const CACHE_NAME = 'sail-al-coach-v20';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './content/feed.json'];
 
 self.addEventListener('install', (event) => {
