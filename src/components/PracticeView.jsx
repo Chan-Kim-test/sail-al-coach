@@ -9,11 +9,13 @@ import {
   PenLine,
   Repeat,
   Sparkles,
+  Upload,
   Volume2,
   X,
 } from 'lucide-react';
 import SpeechRecorderPanel from './SpeechRecorderPanel';
 import { generateCustomKeywordsWithGemini } from '../utils/geminiService';
+import { parseMaterialCardsMarkdown } from '../utils/materialCardParser';
 import {
   REVIEW_CAP,
   SAIL_CAUSES,
@@ -152,7 +154,7 @@ function MyKeywordMemo({ questionId, savedValue, onSave }) {
         ref={textareaRef}
         id="my-keywords-input"
         className="transcript-area"
-        style={{ minHeight: 84, fontFamily: 'var(--font-sans)' }}
+        style={{ minHeight: 120, fontFamily: 'var(--font-sans)', lineHeight: 1.5 }}
         placeholder="예: 1) 분당 탄천 산책로  2) 작년 겨울 보일러 고장  3) 관리소 전화해서 해결"
         defaultValue={initial}
         onInput={handleInput}
@@ -210,6 +212,45 @@ export default function PracticeView({
     () => questions.filter((q) => !(customKeywords?.[q.id] || '').trim()),
     [questions, customKeywords]
   );
+
+  const mdFileInputRef = useRef(null);
+
+  const handleImportMaterialMd = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setFillError('');
+    try {
+      const text =
+        typeof file.text === 'function'
+          ? await file.text()
+          : await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result || ''));
+              reader.onerror = () => reject(new Error('파일을 읽지 못했습니다.'));
+              reader.readAsText(file, 'utf-8');
+            });
+      const res = parseMaterialCardsMarkdown(text, Object.keys(questionMap));
+      if (res.matchedCount === 0) {
+        setFillError('파일에서 매칭되는 문항 ID(예: q-park-1, q-concert-3)를 찾지 못했습니다.');
+        return;
+      }
+      if (onSaveCustomKeywordsBatch) {
+        onSaveCustomKeywordsBatch(res.cardsById);
+      } else {
+        Object.entries(res.cardsById).forEach(([qId, txt]) => {
+          onSaveCustomKeyword(qId, txt);
+        });
+      }
+      onToast?.(
+        `소재 카드(.md) ${res.matchedCount}개 문항 일괄 반영 완료! (기기·비공개 Gist 자동 저장)`
+      );
+    } catch (err) {
+      const msg = err?.message || '소재 카드 파일을 불러오지 못했습니다.';
+      setFillError(msg);
+      onToast?.(msg);
+    }
+  };
 
   const index = navState.key === activeFilterKey ? navState.index : 0;
   const setIndex = (updater) => {
@@ -570,6 +611,24 @@ export default function PracticeView({
                   onSave={onSaveCustomKeyword}
                 />
 
+                <input
+                  ref={mdFileInputRef}
+                  type="file"
+                  accept=".md,.txt,text/markdown,text/plain,application/octet-stream"
+                  style={{ display: 'none' }}
+                  onChange={handleImportMaterialMd}
+                />
+                <button
+                  id="btn-import-material-md"
+                  type="button"
+                  className="btn btn-primary btn-block btn-sm"
+                  disabled={isFillingKeywords}
+                  onClick={() => mdFileInputRef.current?.click()}
+                >
+                  <Upload size={14} />
+                  📂 소재 카드(.md) 불러오기 (일괄 자동 반영)
+                </button>
+
                 <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
                   <button
                     id="btn-autofill-current-kw"
@@ -716,9 +775,17 @@ export default function PracticeView({
             {hintMode !== 'mykeys' && myKwText.trim() && (
               <div
                 className="alert-box alert-info"
-                style={{ marginTop: 10, padding: '8px 10px', fontSize: 12.5 }}
+                style={{
+                  marginTop: 10,
+                  padding: '8px 10px',
+                  fontSize: 12.5,
+                  whiteSpace: 'pre-line',
+                  lineHeight: 1.5,
+                }}
               >
-                <strong>📝 내 경험 메모:</strong> {myKwText.trim()}
+                <strong>📝 내 경험 메모</strong>
+                {'\n'}
+                {myKwText.trim()}
               </div>
             )}
           </section>

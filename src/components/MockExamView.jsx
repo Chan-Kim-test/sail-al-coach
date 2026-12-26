@@ -241,9 +241,17 @@ export default function MockExamView({
               {myKwText.trim() && (
                 <div
                   className="alert-box alert-info"
-                  style={{ marginBottom: 8, padding: '8px 10px', fontSize: 13 }}
+                  style={{
+                    marginBottom: 8,
+                    padding: '8px 10px',
+                    fontSize: 12.5,
+                    whiteSpace: 'pre-line',
+                    lineHeight: 1.5,
+                  }}
                 >
-                  <strong>📝 내 경험 키워드:</strong> {myKwText.trim()}
+                  <strong>📝 내 경험 키워드</strong>
+                  {'\n'}
+                  {myKwText.trim()}
                 </div>
               )}
               <div className="keyword-grid">
