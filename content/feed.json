@@ -1,7 +1,25 @@
 {
-  "version": "2026.12.25-v5",
-  "updatedAt": "2026-12-26",
+  "version": "2026.12.28-v6",
+  "updatedAt": "2026-12-28",
   "changelog": [
+    {
+      "version": "2026.12.28-v6",
+      "date": "2026-12-28",
+      "highlights": [
+        "실전 SAIL 복기 기반 돌발 5대장(호텔·집 시설 고장·교통·쇼핑/은행) + 집 지키기 롤플레이 11·12 + 리사이클링 14번 추가 (총 44문항)",
+        "전용 모의고사 2세트 추가 (돌발 5대장 방어 집중 세트 / 집 롤플레이 & 14·15번 소재 분리 완주 세트)",
+        "Ava AI 리액션 시간 반영 40분 실전 배분(1:15 컷) 및 관사·전치사 입버릇 0초 교정 치트키 추가"
+      ]
+    },
+    {
+      "version": "2026.12.28",
+      "date": "2026-12-28",
+      "highlights": [
+        "느린 화자를 위한 SAIL 최신 트렌드 맞춤형 실전 연습 2문항 (업무 하이브리드 협업 & 친환경 사내 문화)",
+        "[업무 / 직장] 하이브리드 근무 환경 속 오프라인 미팅의 가치 실전 문제 & 키워드 3개 추가",
+        "[SAIL 시사·업무] 사내 일회용품 줄이기 캠페인 참여 및 대안 제안 실전 문제 & 키워드 3개 추가"
+      ]
+    },
     {
       "version": "2026.12.25-v5",
       "date": "2026-12-26",
@@ -270,13 +288,18 @@
       },
       {
         "topic": "40분 실전 시간 배분 & 다시 듣기(Replay) 전략 (14·15번 사수)",
-        "recommendation": "15문제 전부 다시 듣기(Replay)로 준비해도 OK! 단, 내 답변은 무조건 1분 15초~1분 30초로 컷!",
-        "detail": "① 계산: 15문항 × (질문 듣기 + 다시듣기 + Ava 리액션 약 45~50초) = 약 12분 소모 → 순수 답변 시간은 약 28분! 매 문제 2분 말하면 100% 14·15번이 잘려 IH에 고정됩니다. ② 해결: 다시 듣기로 15초 답변 구상하는 전략은 유지하되, 내 답변만 1분 15초~1분 30초(90 WPM 기준 110~135단어, AL 충분)로 딱 끊으면 15문제 전부 다시 들어도 총 35~37분 만에 14·15번까지 완벽 완주! ③ 구간별 남은 시간 체크: Q1 자기소개(≤1분, 남은 38분+) → Q2~7 끝(남은 22분+) → Q8~10 끝(남은 15분+) → Q11~13 끝(남은 8분+, Q11은 50초~1분 컷) → Q14~15(각 1분 30~50초 올인). ※ '39~40분 채우라'는 후기는 20분 만에 대충 끝내지 말라는 뜻이지, 14·15번을 잘라먹으며 끌라는 뜻이 아닙니다."
+        "recommendation": "실전 SAIL은 Ava AI 리액션까지 약 15분 소모 → Q1 40초, Q2~13은 무조건 1:10~1:15 컷! Replay는 애매한 4~5문제만 선별 클릭!",
+        "detail": "① 실전 검증 수치: 질문 듣기 + Ava의 긴 AI 답변 요약·리액션 + Replay로 15문항 동안 약 15분이 사라져 순수 발화 시간은 약 25분입니다. ② 최적 배분: Q1 자기소개 40초 컷 → Q2~13은 1분 10~15초 컷(1분 30초 초과 금지!) → 말리는 돌발/롤플레이일수록 1분에 과감히 Stop → Q14 진입 시 최소 8분+ 확보! ③ Replay 선별 전략: 15문제 전부 누르면 4~5분이 순삭되므로, 진짜 애매한 4~5문항만 5초 안에 클릭하세요. ④ Q14·15 소재 분리: 14번은 큰 그림(과거 vs 현재 사회 변화)만 말하고, 개인 실천 사례(텀블러·장바구니 등)는 15번용으로 꼭 아껴두세요."
       },
       {
         "topic": "SAIL AI 채점 공략 5원칙 & 답변 전 3초 설계 (실제 리포트 기반)",
         "recommendation": "① 틀려도 절대 되돌아가서 고치지 않기(NO self-correction) ② 다시듣기 동안 3초 설계(유형→메인 포인트 1개→긍정/부정) ③ 짧은 단문 + AL 표지판 4개",
         "detail": "SAIL AI는 '음성 → STT 텍스트 + 음향(멈춤·반복)'으로 채점합니다. ① 말하다 관사·시제를 틀려도 끊고 고쳐 말하면(false starts / self-correction) AI가 유창성 붕괴(IM1~2)로 크게 감점 → 틀려도 앞으로 직진! ② 다시 듣기 15초 동안 '유형(묘사·루틴·경험·비교·롤플레이) → 메인 포인트 딱 1개 → 긍정/부정'만 결정하면 했던 말 반복·점프가 사라집니다. ③ and/so/but 대신 문장 앞에 Overall / On top of that / However / So overall 4개 표지판을 박아주면 Coherence 점수가 확 올라갑니다. ④ 복잡한 문장·애매한 단어(tricky 등) 대신 짧은 단문 + 중1 단어(difficult, uncomfortable) + 끝소리(-ed, -s) 또박또박 발음이 AI 채점에 가장 유리합니다."
+      },
+      {
+        "topic": "관사(a/the/Ø) · 전치사(at/in/on/to) 입버릇 0초 교정 치트키 (AL 마지막 벽 돌파)",
+        "recommendation": "실시간 계산 금지! ① my/our·복수형(-s)으로 관사 우회 ② 복수·불가산 앞 a 절대 금지 ③ 동사+전치사·시간/장소 덩어리(Chunk)만 입으로 반복!",
+        "detail": "실전 SAIL 리포트 Weaknesses 1·2순위인 관사·전치사는 규칙 암기 대신 입버릇 치환으로 잡습니다. [관사 3치트키] ① a/the 헷갈리면 my/our 또는 복수형(-s)으로 우회(go to cafes, my favorite cafe) ② 복수·불가산(music, weather, stress, traffic, advice, information, food) 앞 a 절대 금지 → 맨몸 또는 a lot of ③ 고정 덩어리(the park/stadium/theater/environment vs a concert/cafe/trip/habit). [전치사 3그룹] ① 동사 덩어리: listen to music, go to the park, arrive at, wait for, depend on, talk about (금지: visit to, call to, discuss about, enter into) ② 시간: at night, on weekends/Saturday, in summer/October/2019 (금지: last/this/next/every 앞 전치사 X!) ③ 장소: at home/work/a cafe, in Korea/my neighborhood, on the track/YouTube."
       }
     ]
   },
@@ -612,6 +635,52 @@
     }
   ],
   "questions": [
+    {
+      "category": "업무 / 직장",
+      "topic": "하이브리드 근무 환경 속 오프라인 미팅의 가치",
+      "difficulty": "Level 3 (AL 핵심)",
+      "prompt": "With flexible work arrangements being common now, some teams rarely meet face-to-face. How has this shift affected your team's communication, and in what specific situations do you still find in-person meetings irreplaceable?",
+      "koreanIntent": "원격/하이브리드 환경에서의 소통 변화를 짚고, 대면 미팅이 여전히 필요한 특정 상황을 논리적으로 설명하는지 평가",
+      "targetTense": "mixed",
+      "targetSeconds": 95,
+      "keywords": [
+        "flexible work (유연 근무)",
+        "face-to-face (대면의)",
+        "irreplaceable (대체 불가능한)"
+      ],
+      "skeleton": [
+        "결론: 하이브리드 근무로 효율성이 높아졌지만 깊이 있는 논의에는 대면 미팅이 필수적입니다.",
+        "이유: 원격 소통은 메신저 오해나 집중도 저하 등 한계가 있기 때문입니다.",
+        "내 경험: 복잡한 신규 프로젝트 기획 회의를 대면으로 전환했을 때 아이디어 도출이 훨씬 빨랐습니다.",
+        "마무리: 따라서 디지털 툴과 대면 미팅의 균형을 맞추는 것이 중요합니다."
+      ],
+      "sampleAL": "To be honest, since our company adopted flexible work arrangements, our daily communication has become much more digital-based. We mainly use messengers and video calls, which saves a lot of time. However, I truly believe that face-to-face meetings remain irreplaceable in certain situations. For instance, when we brainstorm for a brand-new project, remote calls often lead to awkward pauses or overlapping voices. Last month, my team gathered in a meeting room to discuss a complex strategy, and the energy and spontaneous feedback made a huge difference. We finalized the plan in half the time. So, balancing digital tools with key in-person sessions is the best approach.",
+      "id": "ota-20261228-1",
+      "addedAt": "2026-12-28"
+    },
+    {
+      "category": "SAIL 시사·업무",
+      "topic": "사내 일회용품 줄이기 캠페인 참여 및 대안 제안",
+      "difficulty": "Level 4 (SAIL 토론형)",
+      "prompt": "Many companies are implementing zero-waste policies, such as banning disposable cups in the office. What are the main challenges employees face when adopting this eco-friendly habit, and what practical solutions would you suggest to management?",
+      "koreanIntent": "친환경 정책 도입 시 임직원이 겪는 현실적 어려움을 짚고, 실효성 있는 대안을 비즈니스 톤으로 설득력 있게 제시하는지 평가",
+      "targetTense": "present",
+      "targetSeconds": 95,
+      "keywords": [
+        "zero-waste policy (제로웨이스트 정책)",
+        "disposable cups (일회용 컵)",
+        "practical solution (실용적 해결책)"
+      ],
+      "skeleton": [
+        "결론: 사내 친환경 정책은 필수적이지만 초기에는 직원들의 불편함과 번거로움이 발생합니다.",
+        "이유: 개인 텀블러 세척의 번거로움과 외부 손님 응대 시의 한계 때문입니다.",
+        "내 경험: 우리 부서도 처음엔 텀블러를 자주 깜빡했지만, 전용 세척기를 설치한 뒤 빠르게 정착되었습니다.",
+        "마무리: 따라서 강제하기보다 인프라를 먼저 개선하는 지원책이 필요합니다."
+      ],
+      "sampleAL": "As sustainability becomes a top priority, our office recently tried to eliminate disposable cups. While I completely agree with the zero-waste policy, I noticed that employees faced a few practical challenges at first. The biggest issue was the inconvenience of constantly washing personal tumblers and forgetting them at desks. Also, handling external clients without disposable options was a bit tricky. To address this, I would suggest that management install automated bottle washers on every floor and provide sleek company-branded mugs for visitors. When the company invests in better infrastructure, employees adapt to eco-friendly habits much faster and more willingly.",
+      "id": "ota-20261228-2",
+      "addedAt": "2026-12-28"
+    },
     {
       "category": "일상 콤보",
       "topic": "재택근무를 위한 홈오피스 공간 구축",
@@ -1393,6 +1462,190 @@
         "마무리: So overall, texting is great for daily updates, while meeting in person is better for real conversations."
       ],
       "sampleAL": "Overall, communication has become much faster today. Compared to the past, people now send many messages and emojis instead of making long phone calls. However, short text messages sometimes miss our real tone and feelings. For instance, last month I had a small misunderstanding with my friend over a quick message. We decided to meet at a cafe near my house on the weekend. Over coffee, we talked honestly and solved the problem in ten minutes. On top of that, seeing each other in person helped us laugh and relax. So overall, online tools are convenient, yet face-to-face talks at a cafe still matter a lot."
+    },
+    {
+      "id": "q-unexp-hotel-1",
+      "category": "돌발 주제",
+      "topic": "호텔 묘사 & 이용 (돌발 1)",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-describe",
+      "prompt": "Tell me about the hotels in your area or in your country. What do they look like, and what do people usually do when they stay at a hotel?",
+      "koreanIntent": "국내 호텔 모습 묘사(지역/도심 비교) + 사람들이 호텔에서 주로 하는 활동 (현재 시제 중심, 관사·전치사 정확도)",
+      "targetTense": "present",
+      "targetSeconds": 75,
+      "keywords": [
+        "coastal vs city business hotels (해안/휴양 vs 도심 비즈니스)",
+        "pool, gym, and breakfast buffet (수영장·헬스장·조식)",
+        "room service & real break (룸서비스·재충전)"
+      ],
+      "skeleton": [
+        "결론: Honestly, hotels in Korea look quite different depending on the city.",
+        "묘사 비교: Near the coast, hotels focus on nature with ocean views, while city hotels feel modern and practical for travelers.",
+        "주요 활동: When people stay at a hotel, they usually relax at the pool, work out at the gym, or enjoy a breakfast buffet without having to cook.",
+        "마무리: Overall, a hotel gives people a comfortable place to recharge and take a break from daily life."
+      ],
+      "sampleAL": "Honestly, hotels in Korea look quite different depending on the city. Near the coast, many hotels feature ocean views, warm wooden interiors, and a relaxed atmosphere. In contrast, hotels in big cities look much more modern and practical, with clean rooms, wide desks, and fast Wi-Fi for travelers. When people stay at a hotel, they usually enjoy facilities like the swimming pool, the gym, or the sauna. On top of that, they love ordering room service or eating a breakfast buffet without having to cook or clean up. Overall, hotels give people a comfortable space to recharge and take a real break."
+    },
+    {
+      "id": "q-unexp-hotel-2",
+      "category": "돌발 주제",
+      "topic": "기억에 남는 호텔 경험 (돌발 2)",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-past-story",
+      "prompt": "Tell me about a memorable experience you had staying at a hotel while traveling domestically or abroad. What happened, and why do you still remember it?",
+      "koreanIntent": "국내·해외 호텔 숙박 중 기억에 남는 경험 (100% 과거 시제 유지 + 날씨/예상 밖 변수 → 대처 → 소감)",
+      "targetTense": "past",
+      "targetSeconds": 75,
+      "keywords": [
+        "staying at a hotel during a trip (출장/여행 숙소)",
+        "bad weather changed my plans (날씨 변수로 호텔콕)",
+        "gym, lounge, and breakfast buffet (부대시설 만끽)"
+      ],
+      "skeleton": [
+        "도입: One memorable hotel experience happened during a business trip abroad a few years ago.",
+        "상황/변수: I stayed at a nice hotel for about three weeks, but unfortunately, the weather was terrible most of the time.",
+        "전개/대처: Instead of going sightseeing, I spent my evenings at the gym and the cozy lounge, and I enjoyed the breakfast buffet every morning.",
+        "마무리: Looking back, even though I was there for work, the hotel felt so comfortable that I wanted to visit again for vacation."
+      ],
+      "sampleAL": "One memorable hotel experience happened during a three-week trip abroad a few years ago. I stayed at a quiet downtown hotel the whole time. Unfortunately, the weather was terrible almost every day, so I did not get to explore the city as much as I planned. Instead, I decided to make the most of the hotel itself. After my schedule ended, I worked out at the gym, read in the cozy lounge, and enjoyed a delicious breakfast buffet every morning. Looking back, even though the weather ruined my outdoor plans, the hotel felt so comfortable that I wanted to return for vacation."
+    },
+    {
+      "id": "q-unexp-housefix",
+      "category": "돌발 주제",
+      "topic": "집 시설·가전 고장 해결 (돌발 3)",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-past-story",
+      "prompt": "Have you ever experienced an unexpected problem with your home or a household appliance, such as an air conditioner or boiler breaking down? Tell me what happened and how you fixed it.",
+      "koreanIntent": "집 시설·가전 고장 돌발 문제 경험 (과거 시제 일관성 + 고장 상황 → 연락/수리 과정 → 결과)",
+      "targetTense": "past",
+      "targetSeconds": 75,
+      "keywords": [
+        "air conditioner broke down (에어컨 고장)",
+        "called the landlord right away (집주인 즉시 연락)",
+        "technician fixed it the next day (기사님 방문 수리)"
+      ],
+      "skeleton": [
+        "도입: Yes, I actually dealt with a stressful home problem last summer.",
+        "문제 발생: On one of the hottest nights of the year, the air conditioner in my apartment suddenly stopped working and blew warm air.",
+        "해결 과정: I tried restarting it, but nothing worked, so I called my landlord right away and sent a quick video. A technician came over the next afternoon and replaced a small broken part.",
+        "마무리: Fortunately, the room cooled down quickly, and after that, I learned to test the air conditioner before summer starts."
+      ],
+      "sampleAL": "Yes, I actually dealt with a stressful problem at home last summer. On one of the hottest nights of the year, the air conditioner in my apartment suddenly stopped working and started blowing warm air. I tried restarting it several times, but nothing changed. At first, I felt really frustrated because it was hard to sleep in the heat. However, I called my landlord right away the next morning and explained the issue. A technician came to my place that afternoon and replaced a small broken part. Fortunately, the problem was fixed quickly, and now I always test it before summer begins."
+    },
+    {
+      "id": "q-unexp-transport",
+      "category": "돌발 주제",
+      "topic": "교통·출퇴근 변화 & 돌발 (돌발 4)",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-compare",
+      "prompt": "Tell me about public transportation in your city. How has it changed compared to the past, and have you ever had an unexpected delay or problem while commuting?",
+      "koreanIntent": "대중교통 과거 vs 현재 비교 + 예상 밖 지연 경험 (used to ↔ these days 시제 전환 + 시간 전치사 정확도)",
+      "targetTense": "mixed",
+      "targetSeconds": 75,
+      "keywords": [
+        "transit cards & real-time apps (교통카드·실시간 앱)",
+        "subway/bus arrived late (갑작스러운 지연)",
+        "checked route & took a taxi (우회 경로·택시 대처)"
+      ],
+      "skeleton": [
+        "결론: Public transportation in my city has become much more convenient compared to the past.",
+        "변화 비교: In the past, people used paper tickets and waited at stops without knowing when the bus would arrive. Nowadays, everyone uses transit apps to check live schedules.",
+        "돌발 경험: Still, unexpected delays happen. One rainy morning last year, the subway stopped for twenty minutes, so I got off early and shared a taxi to arrive on time.",
+        "마무리: Overall, transit technology is amazing, though I always leave a little extra time on rainy days."
+      ],
+      "sampleAL": "Public transportation in my city has become much more convenient compared to the past. Years ago, people used to carry cash or paper tickets, and you never knew exactly when the next bus would arrive. These days, however, almost everyone taps a card and checks real-time arrival times on a smartphone app. Still, unexpected delays can happen at any time. For example, on a rainy morning last year, my subway train stopped between stations for twenty minutes. I immediately checked an alternate route and took a bus instead. Overall, the system works smoothly, though I now leave ten minutes early when it rains."
+    },
+    {
+      "id": "q-unexp-shopbank",
+      "category": "돌발 주제",
+      "topic": "쇼핑·은행 이용 변화 (돌발 5)",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-compare",
+      "prompt": "How has the way you shop or use banking services changed compared to the past? Share a specific example from your daily life.",
+      "koreanIntent": "쇼핑·은행 이용 방식의 과거 vs 현재 변화 + 구체 사례 (관사·전치사·복수형 -s 정확도 점검)",
+      "targetTense": "mixed",
+      "targetSeconds": 75,
+      "keywords": [
+        "long lines at branches (과거 은행·매장 줄 서기)",
+        "mobile apps & fast delivery (모바일 뱅킹·새벽배송)",
+        "small downside: security/impulse buys (주의점 균형)"
+      ],
+      "skeleton": [
+        "결론: The way I shop and handle banking has changed completely over the last ten years.",
+        "과거 vs 현재: In the past, people had to visit a bank branch in person and wait in line just to transfer money. Nowadays, I handle almost everything on my phone in seconds.",
+        "구체 사례: For instance, last week I ordered daily groceries online at night, and the boxes arrived at my door the very next morning.",
+        "마무리: All in all, mobile services save a huge amount of time, though I try to be careful about impulse shopping."
+      ],
+      "sampleAL": "The way I shop and handle banking has changed completely over the last ten years. In the past, I used to visit a bank branch in person and wait in long lines just to transfer money or pay bills. These days, however, I handle almost every transaction on a mobile app in just a few seconds. Shopping works the same way. For instance, last week I ordered groceries online at night, and the items arrived at my door the very next morning. All in all, these digital services save a huge amount of time, even though I try to avoid impulse purchases."
+    },
+    {
+      "id": "q-rp-house-11",
+      "category": "롤플레이",
+      "topic": "집 지키기 문의 (롤플레이 11 실전)",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-roleplay-ask",
+      "prompt": "Your parents or relatives are going on vacation and asked you to watch their house. Call them and ask 3 to 4 questions about what you need to take care of while they are away.",
+      "koreanIntent": "실전 빈출 롤플레이 11번: 집 지키기 전 의문문 3~4개 깔끔하게 질문하기 (50~60초 컷, 전치사·의문문 어순)",
+      "targetTense": "present",
+      "targetSeconds": 60,
+      "keywords": [
+        "where to buy groceries (장 볼 곳/음식)",
+        "who to call if something breaks (고장 시 연락처)",
+        "trash/plants/pet feeding routine (쓰레기·식물·반려동물)"
+      ],
+      "skeleton": [
+        "인사/목적: Hi, I am calling because I will be watching your house while you are on vacation. I have a few quick questions.",
+        "질문 1: First, where do you usually buy fresh groceries around the neighborhood?",
+        "질문 2: Second, if something breaks in the bathroom or kitchen, who should I call to fix it?",
+        "질문 3: Finally, how often should I water the plants and feed the dog? Thanks, and please call me back when you are free."
+      ],
+      "sampleAL": "Hi, I am calling because I will be watching your house while you are on vacation. Before you leave, I have three quick questions to make sure I take good care of everything. First, where do you usually buy fresh groceries in the neighborhood? Second, if something breaks in the bathroom or kitchen, who should I call to fix it? And finally, how should I take care of the dog—what kind of food should I use and how many times a day should I feed him? Thanks so much for your help. Please text or call me whenever you have a minute."
+    },
+    {
+      "id": "q-rp-house-12",
+      "category": "롤플레이",
+      "topic": "집 문 안 열림 · 문제 해결 (롤플레이 12 실전)",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-roleplay-solve",
+      "prompt": "You arrived at your relative's house to check on it, but the front door will not open with the key they gave you. Call them to explain the problem and ask for or suggest 2 to 3 solutions.",
+      "koreanIntent": "실전 빈출 롤플레이 12번: 현관문 안 열림 상황 설명 + 해결책/질문 2~3개 제시 (60~65초 컷)",
+      "targetTense": "present",
+      "targetSeconds": 65,
+      "keywords": [
+        "front door will not open (열쇠로 문 안 열림)",
+        "spare key or passcode (여분 열쇠 / 비밀번호)",
+        "call locksmith or come back later (열쇠수리공 / 재방문 대안)"
+      ],
+      "skeleton": [
+        "상황 설명: Hi, it is me again. I just arrived at your house, and the front door will not open with the key you gave me.",
+        "해결책 1: Could you let me know if you keep a spare key somewhere outside?",
+        "해결책 2: If not, could you share the digital door passcode instead?",
+        "대안/마무리: Otherwise, I can wait at a nearby cafe and call a locksmith if you approve. Please call me back as soon as you see this!"
+      ],
+      "sampleAL": "Hi, it is me again. I just arrived at your house to check on everything, and for some reason, the front door will not open with the key you gave me. I am stuck outside right now. Could you tell me if you keep a spare key somewhere nearby? If there is no spare key, could you send me the door passcode instead? Otherwise, if you prefer, I can wait at a nearby cafe and call a locksmith once you approve it. I would really appreciate it if you could call or text me back as soon as possible. Thanks!"
+    },
+    {
+      "id": "q-issue-recycle-14",
+      "category": "SAIL 시사·업무",
+      "topic": "리사이클링 과거 vs 현재 변화 (14번)",
+      "difficulty": "Level 3 (AL 핵심)",
+      "frameId": "fr-compare",
+      "prompt": "How has recycling changed in your country compared to the past? Explain the main differences and why you think people's habits have shifted.",
+      "koreanIntent": "14번 전용 큰 그림(사회 변화) 답변 — 개인 구체 사례(텀블러·장바구니)는 15번용으로 아껴두는 소재 분리 훈련!",
+      "targetTense": "mixed",
+      "targetSeconds": 85,
+      "keywords": [
+        "only a few areas in the past (과거엔 일부 지역만)",
+        "nationwide habit & strict rules (전국적 습관·분리수거 체계)",
+        "media campaigns & awareness (캠페인·환경 인식 변화)"
+      ],
+      "skeleton": [
+        "결론: Recycling in Korea has changed dramatically compared to the past.",
+        "과거: Years ago, most people did not pay much attention to separating trash, and rules were only followed in a few areas.",
+        "현재/원인: However, these days, recycling has become a nationwide habit. Thanks to clear sorting rules, education, and media campaigns, almost everyone separates plastic, paper, and glass at home and at work.",
+        "마무리: Overall, people are much more aware of environmental issues now, and I think that is a very positive shift. (※ 개인 실천 사례는 15번으로 분리!)"
+      ],
+      "sampleAL": "Recycling in Korea has changed dramatically compared to the past. Years ago, most people did not pay much attention to environmental issues, and proper trash sorting only happened in a few areas. However, these days, recycling has become a nationwide habit. Almost every apartment complex and office has clear bins for plastic, paper, glass, and food waste. I think the biggest reason for this shift is consistent education, stricter local rules, and media campaigns that explain how waste affects our future. Overall, people are much more aware of sustainability now, and that cultural change feels very encouraging."
     }
   ],
   "mockSets": [
@@ -1421,6 +1674,30 @@
         "q-combo-culture-concert",
         "q-combo-culture-travel",
         "q-combo-comm-cafe"
+      ]
+    },
+    {
+      "id": "mock-unexp-top5",
+      "title": "돌발 5대장 방어 집중 세트 (호텔·집고장·교통·쇼핑/은행)",
+      "description": "실전 SAIL에서 낯선 주제(less familiar topics) 감점을 막는 핵심 돌발 5문항 (1:15 페이스 훈련)",
+      "questionIds": [
+        "q-unexp-hotel-1",
+        "q-unexp-hotel-2",
+        "q-unexp-housefix",
+        "q-unexp-transport",
+        "q-unexp-shopbank"
+      ]
+    },
+    {
+      "id": "mock-sail-1415-drill",
+      "title": "SAIL 집 롤플레이 & 14·15번 소재 분리 완주 세트",
+      "description": "집 지키기 롤플레이(11~13) + 리사이클링 14번(큰 그림)·15번(개인 사례) 소재 분리 실전 완주",
+      "questionIds": [
+        "q-rp-house-11",
+        "q-rp-house-12",
+        "q-rp-13",
+        "q-issue-recycle-14",
+        "q-sail-3"
       ]
     },
     {
