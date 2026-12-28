@@ -271,7 +271,7 @@ export default function MockExamView({
           settings={settings}
           customKeyword={myKwText}
           officialWeaknessContext={officialWeaknessContext}
-          maxSeconds={90}
+          maxSeconds={75}
           compact
           selectedCause={weaknessCauses?.[currentQ.id] || ''}
           onSelectCause={

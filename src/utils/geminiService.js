@@ -382,6 +382,7 @@ ${displayTranscript}
 
 채점 & 교정 원칙:
 - errorAnalysis의 5개 항목(Tense, S-V agreement, Plurals, Prepositions, Articles)은 실제 발화에 오류가 없으면 반드시 "양호"라고 적으세요.
+- errorAnalysis.articles / errorAnalysis.prepositions에 오류가 있으면 추상적 설명 대신 실제 틀린 구(예: "go to park → go to the park", "in last summer → last summer", "a friends → my friends")를 1~2개 꼭 직접 짚어 주세요.
 - grammarFixes: 실제 오류가 있으면 1~4개 교정(공식 5대 오류 및 Coherence/Fluency 우선). **이번 발화가 이미 문법적으로 자연스러운 AL 수준이라면 억지로 오류를 만들어내지 말고, grammarFixes를 빈 배열 []로 두거나 정말 도움이 되는 자연스러운 구어체 개선 1개만 제시하세요.**
 - recommendedFillers: 이번 답변 흐름에서 바로 써먹기 좋은 자연스러운 구어체 filler word 2~3개를 골라 phrase(영어), whereKo(어느 타이밍에 넣으면 좋은지 1줄), exampleEn(짧은 적용 예문 1줄)으로 추천하세요.
 - slowSpeakerRewrite(95~120단어)는 다음 4가지 원칙을 지키세요:

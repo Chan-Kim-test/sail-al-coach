@@ -42,20 +42,22 @@ const SAIL_ERROR_META = [
 ];
 
 const TIMER_LIMIT_KEY = 'sail_coach_timer_limit_v1';
+const ALLOWED_TIMER_LIMITS = [75, 90, 105, 120];
 const TIMER_PRESETS = [
-  { sec: 90, label: '1:30 (실전 추천)' },
-  { sec: 105, label: '1:45 (Q14·15)' },
+  { sec: 75, label: '1:15 (SAIL 완주)' },
+  { sec: 90, label: '1:30 (Q14·15)' },
+  { sec: 105, label: '1:45 (여유)' },
   { sec: 120, label: '2:00 (최대)' },
 ];
 
-function loadSavedTimerLimit(fallback = 90) {
+function loadSavedTimerLimit(fallback = 75) {
   try {
     const raw = Number(window.localStorage.getItem(TIMER_LIMIT_KEY));
-    if ([90, 105, 120].includes(raw)) return raw;
+    if (ALLOWED_TIMER_LIMITS.includes(raw)) return raw;
   } catch {
     // ignore
   }
-  return [90, 105, 120].includes(fallback) ? fallback : 90;
+  return ALLOWED_TIMER_LIMITS.includes(fallback) ? fallback : 75;
 }
 
 const AUDIO_EVAL_STORAGE_KEY = 'sail_coach_audio_eval_v1';
@@ -114,7 +116,7 @@ export default function SpeechRecorderPanel({
   settings,
   customKeyword = '',
   officialWeaknessContext = '',
-  maxSeconds = 90,
+  maxSeconds = 75,
   compact = false,
   selectedCause = '',
   onSelectCause,
@@ -962,7 +964,7 @@ export default function SpeechRecorderPanel({
                 ⏹️ 지금 문장 닫고 종료하세요!
               </div>
             )}
-            {isRecording && elapsed >= timerLimit - 20 && elapsed < timerLimit - 5 && (
+            {isRecording && elapsed >= timerLimit - 18 && elapsed < timerLimit - 5 && (
               <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--success)', marginTop: 2 }}>
                 🎯 지금 &quot;So overall...&quot;로 마무리 타이밍!
               </div>
@@ -1012,7 +1014,7 @@ export default function SpeechRecorderPanel({
               key={preset.sec}
               type="button"
               className={`btn btn-sm ${timerLimit === preset.sec ? 'btn-secondary' : 'btn-outline'}`}
-              style={{ flex: 1, minWidth: 96, fontSize: 11.5, padding: '4px 8px' }}
+              style={{ flex: 1, minWidth: 82, fontSize: 11.5, padding: '4px 6px' }}
               disabled={isRecording}
               onClick={() => handleSelectTimerLimit(preset.sec)}
             >
@@ -1480,6 +1482,12 @@ export default function SpeechRecorderPanel({
                   );
                 })}
               </div>
+              {(!isErrorClean(aiResult.errorAnalysis.articles) ||
+                !isErrorClean(aiResult.errorAnalysis.prepositions)) && (
+                <div className="alert-box alert-warning" style={{ fontSize: 12, marginTop: 8 }}>
+                  🎯 관사·전치사 입버릇 교정 미션: 위에서 틀린 구(Chunk) 2~3개를 소리 내어 5번 반복한 뒤, 바로 같은 문제를 1번 더 녹음해 &apos;양호&apos;를 띄워보세요!
+                </div>
+              )}
             </div>
           )}
 
