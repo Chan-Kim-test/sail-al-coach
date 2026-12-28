@@ -1,7 +1,16 @@
 {
-  "version": "2026.12.25-v5",
-  "updatedAt": "2026-12-26",
+  "version": "2026.12.28",
+  "updatedAt": "2026-12-28",
   "changelog": [
+    {
+      "version": "2026.12.28",
+      "date": "2026-12-28",
+      "highlights": [
+        "느린 화자를 위한 SAIL 최신 트렌드 맞춤형 실전 연습 2문항 (업무 하이브리드 협업 & 친환경 사내 문화)",
+        "[업무 / 직장] 하이브리드 근무 환경 속 오프라인 미팅의 가치 실전 문제 & 키워드 3개 추가",
+        "[SAIL 시사·업무] 사내 일회용품 줄이기 캠페인 참여 및 대안 제안 실전 문제 & 키워드 3개 추가"
+      ]
+    },
     {
       "version": "2026.12.25-v5",
       "date": "2026-12-26",
@@ -612,6 +621,52 @@
     }
   ],
   "questions": [
+    {
+      "category": "업무 / 직장",
+      "topic": "하이브리드 근무 환경 속 오프라인 미팅의 가치",
+      "difficulty": "Level 3 (AL 핵심)",
+      "prompt": "With flexible work arrangements being common now, some teams rarely meet face-to-face. How has this shift affected your team's communication, and in what specific situations do you still find in-person meetings irreplaceable?",
+      "koreanIntent": "원격/하이브리드 환경에서의 소통 변화를 짚고, 대면 미팅이 여전히 필요한 특정 상황을 논리적으로 설명하는지 평가",
+      "targetTense": "mixed",
+      "targetSeconds": 95,
+      "keywords": [
+        "flexible work (유연 근무)",
+        "face-to-face (대면의)",
+        "irreplaceable (대체 불가능한)"
+      ],
+      "skeleton": [
+        "결론: 하이브리드 근무로 효율성이 높아졌지만 깊이 있는 논의에는 대면 미팅이 필수적입니다.",
+        "이유: 원격 소통은 메신저 오해나 집중도 저하 등 한계가 있기 때문입니다.",
+        "내 경험: 복잡한 신규 프로젝트 기획 회의를 대면으로 전환했을 때 아이디어 도출이 훨씬 빨랐습니다.",
+        "마무리: 따라서 디지털 툴과 대면 미팅의 균형을 맞추는 것이 중요합니다."
+      ],
+      "sampleAL": "To be honest, since our company adopted flexible work arrangements, our daily communication has become much more digital-based. We mainly use messengers and video calls, which saves a lot of time. However, I truly believe that face-to-face meetings remain irreplaceable in certain situations. For instance, when we brainstorm for a brand-new project, remote calls often lead to awkward pauses or overlapping voices. Last month, my team gathered in a meeting room to discuss a complex strategy, and the energy and spontaneous feedback made a huge difference. We finalized the plan in half the time. So, balancing digital tools with key in-person sessions is the best approach.",
+      "id": "ota-20261228-1",
+      "addedAt": "2026-12-28"
+    },
+    {
+      "category": "SAIL 시사·업무",
+      "topic": "사내 일회용품 줄이기 캠페인 참여 및 대안 제안",
+      "difficulty": "Level 4 (SAIL 토론형)",
+      "prompt": "Many companies are implementing zero-waste policies, such as banning disposable cups in the office. What are the main challenges employees face when adopting this eco-friendly habit, and what practical solutions would you suggest to management?",
+      "koreanIntent": "친환경 정책 도입 시 임직원이 겪는 현실적 어려움을 짚고, 실효성 있는 대안을 비즈니스 톤으로 설득력 있게 제시하는지 평가",
+      "targetTense": "present",
+      "targetSeconds": 95,
+      "keywords": [
+        "zero-waste policy (제로웨이스트 정책)",
+        "disposable cups (일회용 컵)",
+        "practical solution (실용적 해결책)"
+      ],
+      "skeleton": [
+        "결론: 사내 친환경 정책은 필수적이지만 초기에는 직원들의 불편함과 번거로움이 발생합니다.",
+        "이유: 개인 텀블러 세척의 번거로움과 외부 손님 응대 시의 한계 때문입니다.",
+        "내 경험: 우리 부서도 처음엔 텀블러를 자주 깜빡했지만, 전용 세척기를 설치한 뒤 빠르게 정착되었습니다.",
+        "마무리: 따라서 강제하기보다 인프라를 먼저 개선하는 지원책이 필요합니다."
+      ],
+      "sampleAL": "As sustainability becomes a top priority, our office recently tried to eliminate disposable cups. While I completely agree with the zero-waste policy, I noticed that employees faced a few practical challenges at first. The biggest issue was the inconvenience of constantly washing personal tumblers and forgetting them at desks. Also, handling external clients without disposable options was a bit tricky. To address this, I would suggest that management install automated bottle washers on every floor and provide sleek company-branded mugs for visitors. When the company invests in better infrastructure, employees adapt to eco-friendly habits much faster and more willingly.",
+      "id": "ota-20261228-2",
+      "addedAt": "2026-12-28"
+    },
     {
       "category": "일상 콤보",
       "topic": "재택근무를 위한 홈오피스 공간 구축",
